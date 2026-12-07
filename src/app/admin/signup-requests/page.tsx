@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { UserForm } from "@/components/molecules/admin/UserForm";
 import { getPlanMeta } from "@/lib/plans";
+import { Loader } from "@/components/atoms/Loader";
 
 interface SignupRequest {
   id: string;
@@ -125,7 +126,7 @@ export default function SignupRequestsPage() {
 
       <div className="mt-6 space-y-3">
         {items === null ? (
-          <p className="text-sm text-[var(--slate-500)]">Chargement...</p>
+          <Loader variant="inline" label="Chargement des demandes…" />
         ) : visible.length === 0 ? (
           <div className="rounded-xl border border-[var(--slate-700)] bg-[var(--slate-900)] px-5 py-10 text-center text-sm text-[var(--slate-500)]">
             Aucune demande dans « {FILTER_LABEL[filter]} ».

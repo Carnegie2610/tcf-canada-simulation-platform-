@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Loader } from "@/components/atoms/Loader";
 
 interface Announcement {
   id: string;
@@ -249,7 +250,7 @@ export default function AnnouncementsPage() {
         </h2>
 
         {items === null ? (
-          <p className="text-sm text-[var(--slate-500)]">Chargement...</p>
+          <Loader variant="inline" label="Chargement des annonces…" />
         ) : items.length === 0 ? (
           <div className="rounded-xl border border-[var(--slate-700)] bg-[var(--slate-900)] px-5 py-8 text-center text-sm text-[var(--slate-500)]">
             Aucune annonce publiée pour le moment.

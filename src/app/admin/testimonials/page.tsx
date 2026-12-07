@@ -6,6 +6,7 @@ import { StarRating } from "@/components/atoms/StarRating";
 import { ProfessionSelect } from "@/components/molecules/ProfessionSelect";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { TESTIMONIAL_AVATARS_BUCKET } from "@/lib/constants/storage";
+import { Loader } from "@/components/atoms/Loader";
 
 type Status = "pending" | "approved" | "rejected";
 
@@ -351,7 +352,7 @@ export default function TestimonialsAdminPage() {
         </h2>
 
         {items === null ? (
-          <p className="text-sm text-[var(--slate-500)]">Chargement...</p>
+          <Loader variant="inline" label="Chargement des témoignages…" />
         ) : pending.length === 0 ? (
           <div className="rounded-xl border border-[var(--slate-700)] bg-[var(--slate-900)] px-5 py-8 text-center text-sm text-[var(--slate-500)]">
             Aucun témoignage en attente.

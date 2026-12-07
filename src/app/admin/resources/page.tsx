@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { PdfViewerModal } from "@/components/molecules/PdfViewerModal";
+import { Loader } from "@/components/atoms/Loader";
 
 const RESOURCES_BUCKET = "resources";
 const MAX_MB = 50;
@@ -172,7 +173,7 @@ export default function AdminResourcesPage() {
         </h2>
 
         {items === null ? (
-          <p className="text-sm text-[var(--slate-500)]">Chargement...</p>
+          <Loader variant="inline" label="Chargement des ressources…" />
         ) : items.length === 0 ? (
           <div className="rounded-xl border border-[var(--slate-700)] bg-[var(--slate-900)] px-5 py-8 text-center text-sm text-[var(--slate-500)]">
             Aucun document pour le moment.

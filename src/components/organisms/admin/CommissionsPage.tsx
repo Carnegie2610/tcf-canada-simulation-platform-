@@ -17,6 +17,7 @@ import { DayPicker, DateRange } from "react-day-picker";
 import "react-day-picker/src/style.css";
 
 import { EE_SECONDARY_RATE, EO_SECONDARY_RATE } from "@/lib/admin/commissions";
+import { Spinner } from "@/components/atoms/Loader";
 
 interface LedgerRow {
   id: string;
@@ -313,7 +314,7 @@ export function CommissionsPage({ initialData, payoutPanel }: CommissionsPagePro
         </div>
 
         {loading && (
-          <span className="flex items-center text-xs text-[var(--slate-500)] ml-2">Chargement...</span>
+          <span className="ml-2 flex items-center gap-1.5 text-xs text-[var(--slate-500)]"><Spinner size="xs" />Chargement…</span>
         )}
 
         {/* Calendar popover */}

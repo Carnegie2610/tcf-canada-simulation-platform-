@@ -6,6 +6,7 @@ import { ExamManagementTable } from "@/components/organisms/admin/ExamManagement
 import { ExamForm } from "@/components/molecules/admin/ExamForm";
 import { CombinationForm } from "@/components/molecules/admin/CombinationForm";
 import { PaginationBar } from "@/components/atoms/PaginationBar";
+import { Loader } from "@/components/atoms/Loader";
 import type {
   AdminCombinationListResponse,
   AdminExamListResponse,
@@ -151,7 +152,7 @@ export default function ExamsPage() {
 
       <div className="mt-6">
         {loading ? (
-          <p className="text-sm text-[var(--slate-500)]">Chargement...</p>
+          <Loader variant="inline" label="Chargement des épreuves…" />
         ) : (
           <>
             <ExamManagementTable

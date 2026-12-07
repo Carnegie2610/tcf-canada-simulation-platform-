@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { UserManagementTable } from "@/components/organisms/admin/UserManagementTable";
 import { UserForm } from "@/components/molecules/admin/UserForm";
 import { PaginationBar } from "@/components/atoms/PaginationBar";
+import { Loader, Spinner } from "@/components/atoms/Loader";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { AdminProfile, AdminUserListResponse } from "@/lib/admin/types";
 
@@ -23,19 +24,38 @@ export default function UsersPage() {
   const [roleFilter, setRoleFilter] = useState("");
   const [page, setPage] = useState(1);
 
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // Typing fast fires several requests; only the latest one may update the table,
+  // otherwise a slow earlier response could overwrite newer results.
+  const latestRequestRef = useRef(0);
+
   async function fetchUsers(
     q?: string,
     p = page,
     st: string = status,
     rl: string = roleFilter
   ) {
-    const params = new URLSearchParams({ pageSize: String(PAGE_SIZE), page: String(p) });
-    if (q) params.set("search", q);
-    if (st) params.set("status", st);
-    if (rl) params.set("role", rl);
-    const res = await fetch(`/api/admin/users?${params}`);
-    const json = (await res.json()) as { data: AdminUserListResponse };
-    setData(json.data);
+    const requestId = ++latestRequestRef.current;
+    setIsLoading(true);
+    setLoadError(null);
+    try {
+      const params = new URLSearchParams({ pageSize: String(PAGE_SIZE), page: String(p) });
+      if (q) params.set("search", q);
+      if (st) params.set("status", st);
+      if (rl) params.set("role", rl);
+      const res = await fetch(`/api/admin/users?${params}`);
+      if (!res.ok) throw new Error(`users_fetch_failed:${res.status}`);
+      const json = (await res.json()) as { data?: AdminUserListResponse };
+      if (!json.data) throw new Error("users_fetch_empty");
+      if (requestId === latestRequestRef.current) setData(json.data);
+    } catch {
+      if (requestId === latestRequestRef.current) {
+        setLoadError("Impossible de charger les utilisateurs. Vérifiez votre connexion puis réessayez.");
+      }
+    } finally {
+      if (requestId === latestRequestRef.current) setIsLoading(false);
+    }
   }
 
   async function fetchCurrentUser() {
@@ -166,17 +186,35 @@ export default function UsersPage() {
         )}
 
         {data !== null && (
-          <span className="text-sm text-[var(--slate-500)]">
+          <span className="flex items-center gap-2 text-sm text-[var(--slate-500)]">
+            {isLoading && <Spinner size="xs" />}
             {data.total} résultat{data.total > 1 ? "s" : ""}
           </span>
         )}
       </div>
 
       <div className="mt-6">
+        {loadError && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-[var(--accent-red-text)]">
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={() => void fetchUsers(search || undefined, page)}
+              className="rounded-md border border-red-500/40 px-3 py-1 text-xs font-semibold hover:bg-red-500/10"
+            >
+              Réessayer
+            </button>
+          </div>
+        )}
         {data === null ? (
-          <p className="text-sm text-[var(--slate-500)]">Chargement...</p>
+          !loadError && <Loader variant="inline" label="Chargement des utilisateurs…" />
         ) : (
-          <>
+          <div className="relative" aria-busy={isLoading}>
+            {isLoading && (
+              <div className="absolute inset-0 z-10 flex items-start justify-center rounded-lg bg-[var(--slate-950)]/40 pt-16 backdrop-blur-[1px]">
+                <Loader variant="inline" label="Mise à jour…" />
+              </div>
+            )}
             <UserManagementTable
               users={data.users}
               currentUserRole={(currentUser?.role ?? "admin") as AdminProfile["role"]}
@@ -189,7 +227,7 @@ export default function UsersPage() {
               pageSize={PAGE_SIZE}
               onPageChange={handlePageChange}
             />
-          </>
+          </div>
         )}
       </div>
 

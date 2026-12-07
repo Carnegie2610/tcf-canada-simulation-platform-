@@ -6,6 +6,7 @@ import { OralCombinationManagementTable } from "@/components/organisms/admin/Ora
 import { OralCombinationForm } from "@/components/molecules/admin/OralCombinationForm";
 import { PaginationBar } from "@/components/atoms/PaginationBar";
 import type { AdminOralCombinationListResponse, OralCombination } from "@/lib/admin/types";
+import { Loader } from "@/components/atoms/Loader";
 
 const PAGE_SIZE = 20;
 
@@ -102,7 +103,7 @@ export default function OralCombinationsPage() {
 
       <div className="mt-6">
         {loading ? (
-          <p className="text-sm text-[var(--slate-500)]">Chargement...</p>
+          <Loader variant="inline" label="Chargement des épreuves orales…" />
         ) : (
           <>
             <OralCombinationManagementTable

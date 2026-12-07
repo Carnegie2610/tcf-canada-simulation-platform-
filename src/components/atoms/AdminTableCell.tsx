@@ -13,7 +13,6 @@ const alignClass = {
 export function AdminTableCell({ children, className = "", align = "left" }: AdminTableCellProps) {
   return (
     <td className={`px-4 py-3 text-sm text-[var(--slate-200)] ${alignClass[align]} ${className}`}>
-      //yes
       {children}
     </td>
   );
