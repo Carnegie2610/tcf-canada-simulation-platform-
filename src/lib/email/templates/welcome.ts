@@ -1,22 +1,11 @@
 // Welcome email sent when a student account is created.
 //
-// Email clients ignore stylesheets and Tailwind, so this uses table layout and
-// inline styles only (the CLAUDE.md Tailwind rule applies to the app UI, not
-// to email HTML). Every interpolated value goes through escapeHtml().
+// Branding (colours, logo header, page frame) lives in ./brand. Every
+// interpolated value goes through escapeHtml().
 
-export const WHATSAPP_CONTACT_URL = "https://wa.me/237650241086";
-const LOGO_URL = "https://objectif4c2.com/icon-rounded.png";
+import { COLORS, escapeHtml, renderEmailDocument, WHATSAPP_CONTACT_URL, type RenderedEmail } from "./brand";
 
-const COLORS = {
-  brandRed: "#E63329",
-  ink: "#0B1120",
-  body: "#334155",
-  muted: "#64748B",
-  border: "#E2E8F0",
-  panel: "#F8FAFC",
-  page: "#F1F5F9",
-  white: "#FFFFFF",
-} as const;
+export { escapeHtml, WHATSAPP_CONTACT_URL, type RenderedEmail };
 
 export interface WelcomeEmailInput {
   firstName: string;
@@ -28,21 +17,6 @@ export interface WelcomeEmailInput {
   /** ISO date-time the access expires, or null when there is no expiry. */
   expiresAt: string | null;
   loginUrl: string;
-}
-
-export interface RenderedEmail {
-  subject: string;
-  html: string;
-  text: string;
-}
-
-export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 }
 
 /** Login link with the student's email prefilled on the login form. */
@@ -157,30 +131,7 @@ export function renderWelcomeEmail(input: WelcomeEmailInput): RenderedEmail {
 
   const loginHref = e(input.loginUrl);
 
-  const html = `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="color-scheme" content="light" />
-  <title>${e(subject)}</title>
-</head>
-<body style="margin:0;padding:0;background:${COLORS.page};font-family:Inter,'Segoe UI',Helvetica,Arial,sans-serif;">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${e(preheader)}</div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${COLORS.page};">
-    <tr>
-      <td align="center" style="padding:32px 12px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:${COLORS.white};border-radius:12px;overflow:hidden;border:1px solid ${COLORS.border};">
-          <tr>
-            <td style="background:${COLORS.ink};padding:24px 32px;border-bottom:4px solid ${COLORS.brandRed};">
-              <table role="presentation" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td valign="middle"><img src="${LOGO_URL}" width="40" height="40" alt="Objectif 4C2" style="display:block;border:0;border-radius:8px;" /></td>
-                  <td valign="middle" style="padding-left:12px;font-size:18px;font-weight:800;color:${COLORS.white};">Objectif 4C2 <span style="font-weight:500;color:#CBD5E1;">pour tous</span></td>
-                </tr>
-              </table>
-            </td>
-          </tr>
+  const rows = `
           <tr>
             <td style="padding:32px 32px 8px;">
               <h1 style="margin:0 0 16px;font-size:24px;line-height:1.3;color:${COLORS.ink};">Bienvenue à bord ! 🎉</h1>
@@ -223,13 +174,9 @@ export function renderWelcomeEmail(input: WelcomeEmailInput): RenderedEmail {
               <p style="margin:0 0 6px;font-size:12px;line-height:1.5;color:${COLORS.muted};">Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur&nbsp;:<br /><a href="${loginHref}" style="color:${COLORS.muted};word-break:break-all;">${loginHref}</a></p>
               <p style="margin:0;font-size:12px;line-height:1.5;color:${COLORS.muted};">Vous recevez cet e-mail car un compte a été créé pour vous sur Objectif 4C2 pour tous — préparation TEF / TCF Canada.</p>
             </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
+          </tr>`;
+
+  const html = renderEmailDocument({ title: subject, preheader, rows });
 
   const textParts: string[] = [
     name ? `Bonjour ${name},` : "Bonjour,",
