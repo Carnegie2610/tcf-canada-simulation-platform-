@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { SectionLabel } from "@/components/atoms/SectionLabel";
 
 export const metadata: Metadata = {
@@ -59,7 +60,12 @@ const sections: Section[] = [
           <strong className="text-[var(--slate-200)]">Données d&apos;utilisation</strong> —
           pages visitées, fonctionnalités utilisées, type d&apos;appareil et navigateur, collectées
           de façon anonymisée via notre outil d&apos;analyse (PostHog) afin d&apos;améliorer la
-          Plateforme.
+          Plateforme, uniquement si vous l&apos;acceptez dans le bandeau cookies. Le détail des
+          cookies utilisés figure dans notre{" "}
+          <Link href="/cookies" className={linkCls}>
+            Politique de cookies
+          </Link>
+          .
         </li>
         <li>
           <strong className="text-[var(--slate-200)]">Données de facturation</strong> — nous ne

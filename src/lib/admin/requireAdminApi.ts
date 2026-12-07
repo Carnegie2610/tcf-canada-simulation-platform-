@@ -3,10 +3,22 @@ import type { createSupabaseServerClient } from "@/lib/supabase/server";
 
 type ServerClient = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 
+type GuardResult = { userId: string; error: null } | { userId: null; error: NextResponse };
+
 /** Route-handler guard: the caller must be signed in with role admin or super_admin. */
-export async function requireAdminApi(
-  supabase: ServerClient
-): Promise<{ userId: string; error: null } | { userId: null; error: NextResponse }> {
+export async function requireAdminApi(supabase: ServerClient): Promise<GuardResult> {
+  return requireRoles(supabase, ["admin", "super_admin"]);
+}
+
+/** Route-handler guard for money pages (commissions, payouts): super_admin only. */
+export async function requireSuperAdminApi(supabase: ServerClient): Promise<GuardResult> {
+  return requireRoles(supabase, ["super_admin"]);
+}
+
+async function requireRoles(
+  supabase: ServerClient,
+  allowed: readonly string[]
+): Promise<GuardResult> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -20,7 +32,7 @@ export async function requireAdminApi(
     .eq("id", user.id)
     .single();
 
-  if (profile?.role !== "admin" && profile?.role !== "super_admin") {
+  if (!profile?.role || !allowed.includes(profile.role)) {
     return { userId: null, error: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   }
   return { userId: user.id, error: null };

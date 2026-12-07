@@ -1,4 +1,5 @@
 import { PricingCard } from "@/components/molecules/PricingCard";
+import { CoachingSection } from "@/components/organisms/CoachingSection";
 
 const eeTiers = [
   {
@@ -261,7 +262,10 @@ export function PricingSection() {
           </div>
         </div>
 
-        {/* 3. Pack — Expression Écrite */}
+        {/* 3. COACHING INDIVIDUEL (1 à 1) */}
+        <CoachingSection />
+
+        {/* 4. Pack — Expression Écrite */}
         <div className="space-y-8">
           <div className="text-center space-y-3">
             <h3 className="font-display text-2xl font-bold tracking-tight text-[var(--slate-200)]">

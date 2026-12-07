@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, useCallback, useEffect, useRef } from "react";
+import { Fragment, useState, useCallback, useEffect, useRef, type ReactNode } from "react";
 import {
   LineChart,
   Line,
@@ -69,6 +69,8 @@ interface CommissionsData {
 
 interface CommissionsPageProps {
   initialData: CommissionsData;
+  /** "Montant à régler" card + payout history, rendered above the period filters. */
+  payoutPanel?: ReactNode;
 }
 
 type Period = "today" | "yesterday" | "day-before" | "all" | "custom";
@@ -101,7 +103,7 @@ function deltaBadge(current: number, previous: number, isCount = false) {
   return <span className={`text-[11px] font-semibold ${color}`}>{label} vs hier</span>;
 }
 
-export function CommissionsPage({ initialData }: CommissionsPageProps) {
+export function CommissionsPage({ initialData, payoutPanel }: CommissionsPageProps) {
   const [period, setPeriod] = useState<Period>("all");
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -265,6 +267,8 @@ export function CommissionsPage({ initialData }: CommissionsPageProps) {
           Suivi des revenus d&apos;affiliation et des transactions (35% par inscription)
         </p>
       </div>
+
+      {payoutPanel}
 
       {/* Unified filter bar */}
       <div className="relative flex gap-2 flex-wrap items-center" ref={calRef}>

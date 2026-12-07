@@ -8,9 +8,11 @@ interface FooterLink {
 interface FooterColumnProps {
   title: string;
   links: FooterLink[];
+  /** Extra list items rendered after the links (e.g. a button). */
+  children?: React.ReactNode;
 }
 
-export function FooterColumn({ title, links }: FooterColumnProps) {
+export function FooterColumn({ title, links, children }: FooterColumnProps) {
   return (
     <div className="space-y-4">
       <h4 className="font-display text-sm font-bold uppercase tracking-widest text-[var(--slate-400)]">
@@ -27,6 +29,7 @@ export function FooterColumn({ title, links }: FooterColumnProps) {
             </Link>
           </li>
         ))}
+        {children}
       </ul>
     </div>
   );

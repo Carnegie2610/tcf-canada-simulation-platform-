@@ -2,7 +2,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { listUsers, createUser } from "@/lib/admin/queries";
 import { UserSearchParamsSchema, CreateUserSchema } from "@/lib/schemas-admin";
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import { sendWelcomeEmail } from "@/lib/email/sendWelcomeEmail";
 import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 async function requireAdmin(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>) {
@@ -58,6 +59,30 @@ async function POSTHandler(request: NextRequest) {
       eo_simulations_quota: parsed.data.eo_simulations_quota ?? null,
       expires_at: parsed.data.expires_at ?? null,
     });
+
+    // Welcome email for students — scheduled after the response so the admin
+    // isn't kept waiting, and so an email failure can never fail the account
+    // creation (sendWelcomeEmail never throws and files its own error ticket).
+    // This route also backs signup-request approval, which opens this same form.
+    if (parsed.data.role === "student") {
+      const route = request.nextUrl.pathname;
+      after(() =>
+        sendWelcomeEmail(
+          {
+            userId: profile.id,
+            email: profile.email,
+            fullName: profile.full_name ?? parsed.data.full_name,
+            assignedPlanEe: parsed.data.assigned_plan_ee ?? null,
+            assignedPlanEo: parsed.data.assigned_plan_eo ?? null,
+            eeQuota: parsed.data.ee_simulations_quota ?? null,
+            eoQuota: parsed.data.eo_simulations_quota ?? null,
+            expiresAt: parsed.data.expires_at ?? null,
+          },
+          route
+        )
+      );
+    }
+
     return NextResponse.json({ data: profile }, { status: 201 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Internal server error";

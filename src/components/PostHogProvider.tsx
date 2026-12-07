@@ -2,7 +2,9 @@
 
 import { Suspense, useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { initPostHog } from "@/lib/posthog";
+import { disablePostHog, initPostHog } from "@/lib/posthog";
+import { useConsent } from "@/hooks/useConsent";
+import { shouldRunAnalytics } from "@/lib/consent/consent";
 
 /**
  * App Router client-side navigations don't fire a real page load, so
@@ -11,11 +13,12 @@ import { initPostHog } from "@/lib/posthog";
  * component (not the outer one) because useSearchParams requires a
  * Suspense boundary.
  */
-function PostHogPageview() {
+function PostHogPageview({ enabled }: { enabled: boolean }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
 
     void initPostHog().then((client) => {
@@ -29,19 +32,29 @@ function PostHogPageview() {
     return () => {
       cancelled = true;
     };
-  }, [pathname, searchParams]);
+  }, [enabled, pathname, searchParams]);
 
   return null;
 }
 
+/**
+ * Starts PostHog only once the visitor has accepted audience measurement in
+ * the cookie banner, and shuts it down (and wipes its cookies) as soon as
+ * they refuse or withdraw.
+ */
 export function PostHogAnalytics() {
+  const { ready, consent } = useConsent();
+  const enabled = ready && shouldRunAnalytics(consent);
+
   useEffect(() => {
-    void initPostHog();
-  }, []);
+    if (!ready) return;
+    if (enabled) void initPostHog();
+    else disablePostHog();
+  }, [ready, enabled]);
 
   return (
     <Suspense fallback={null}>
-      <PostHogPageview />
+      <PostHogPageview enabled={enabled} />
     </Suspense>
   );
 }

@@ -8,6 +8,8 @@ interface AuthFormProps {
   loading: boolean;
   error: string | null;
   onForgotPassword?: (email: string) => Promise<string | null>;
+  /** Prefills the email field, e.g. from the welcome email's sign-in link. */
+  initialEmail?: string;
 }
 
 function EyeIcon({ open }: { open: boolean }) {
@@ -25,8 +27,8 @@ function EyeIcon({ open }: { open: boolean }) {
   );
 }
 
-export function AuthForm({ onSubmit, loading, error, onForgotPassword }: AuthFormProps) {
-  const [email, setEmail] = useState("");
+export function AuthForm({ onSubmit, loading, error, onForgotPassword, initialEmail }: AuthFormProps) {
+  const [email, setEmail] = useState(initialEmail ?? "");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);

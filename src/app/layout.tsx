@@ -3,6 +3,7 @@ import { Inter, Manrope } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { PostHogAnalytics } from "@/components/PostHogProvider";
+import { CookieConsent } from "@/components/organisms/CookieConsent";
 import "./globals.css";
 
 // Inter for all UI/body text: highly legible at small sizes and ships tabular
@@ -127,6 +128,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Analytics />
         <SpeedInsights />
         <PostHogAnalytics />
+        <CookieConsent />
       </body>
     </html>
   );

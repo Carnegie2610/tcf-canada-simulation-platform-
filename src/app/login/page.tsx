@@ -1,13 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { use, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AuthPageTemplate } from "@/components/templates/AuthPageTemplate";
 import { AuthForm } from "@/components/molecules/AuthForm";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { capture, identify } from "@/lib/posthog";
+import { parseLoginEmailParam } from "@/lib/auth/loginEmailParam";
 
-export default function LoginPage() {
+export default function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  // Welcome-email links arrive as /login?email=… — prefill the field.
+  const initialEmail = parseLoginEmailParam(use(searchParams).email);
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,6 +79,7 @@ export default function LoginPage() {
         loading={loading}
         error={error}
         onForgotPassword={handleForgotPassword}
+        initialEmail={initialEmail}
       />
     </AuthPageTemplate>
   );

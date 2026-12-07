@@ -1,4 +1,5 @@
 import { FooterColumn } from "@/components/molecules/FooterColumn";
+import { ManageCookiesButton } from "@/components/atoms/ManageCookiesButton";
 
 // Official brand marks. Both use `currentColor` so they inherit the link's hover
 // colour, and are aria-hidden — the accessible name lives on the wrapping <a>.
@@ -36,7 +37,7 @@ const columns = [
     links: [
       { label: "Conditions Générales d'Utilisation", href: "/cgu" },
       { label: "Politique de Confidentialité", href: "/confidentialite" },
-      { label: "Cookies", href: "/cookies" },
+      { label: "Politique de cookies", href: "/cookies" },
     ],
   },
   {
@@ -67,7 +68,13 @@ export function PageFooter() {
           </div>
 
           {columns.map((col) => (
-            <FooterColumn key={col.title} title={col.title} links={col.links} />
+            <FooterColumn key={col.title} title={col.title} links={col.links}>
+              {col.title === "Légal" && (
+                <li>
+                  <ManageCookiesButton className="text-sm text-[var(--slate-500)] transition-colors hover:text-[var(--slate-200)]" />
+                </li>
+              )}
+            </FooterColumn>
           ))}
         </div>
 

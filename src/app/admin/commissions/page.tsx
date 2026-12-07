@@ -2,6 +2,10 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { CommissionsPage } from "@/components/organisms/admin/CommissionsPage";
+import { CommissionPayoutPanel } from "@/components/organisms/admin/CommissionPayoutPanel";
+import { loadPayoutOverview } from "@/lib/admin/payoutQueries";
+import type { PayoutOverview } from "@/lib/admin/payouts";
+import { reportError, describeThrown } from "@/lib/logging/reportError";
 import { getPlanMeta } from "@/lib/plans";
 import { groupLedgerRows, type LedgerPaymentRow } from "@/lib/admin/commissions";
 
@@ -134,5 +138,36 @@ export default async function CommissionsAdminPage() {
     previousDayRevenueEe,
   };
 
-  return <CommissionsPage initialData={initialData} />;
+  // The payout card must never take the whole commissions page down (e.g. before
+  // the commission_payouts migration is applied): fall back to a notice and file
+  // the failure as an error ticket.
+  let payoutOverview: PayoutOverview | null = null;
+  try {
+    payoutOverview = await loadPayoutOverview(adminClient, 1);
+  } catch (err) {
+    const { message, stack } = describeThrown(err);
+    await reportError({
+      source: "server_render",
+      route: "/admin/commissions",
+      message,
+      stack,
+      userId: user.id,
+    });
+  }
+
+  return (
+    <CommissionsPage
+      initialData={initialData}
+      payoutPanel={
+        payoutOverview ? (
+          <CommissionPayoutPanel initialOverview={payoutOverview} />
+        ) : (
+          <div className="rounded-xl border border-amber-700/50 bg-amber-950/20 px-5 py-4 text-sm text-[var(--accent-amber-text)]">
+            Le suivi des règlements est momentanément indisponible. L&apos;erreur a été signalée
+            dans les tickets d&apos;erreurs.
+          </div>
+        )
+      }
+    />
+  );
 }
