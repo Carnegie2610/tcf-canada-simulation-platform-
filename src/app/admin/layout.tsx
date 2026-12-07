@@ -46,6 +46,12 @@ export default async function AdminLayout({
     .select("id", { count: "exact", head: true })
     .eq("status", "open");
 
+  // Fails soft (count = null → 0) until the student_suggestions migration is applied.
+  const { count: newSuggestionCount } = await supabase
+    .from("student_suggestions")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "new");
+
   return (
     <AdminPageTemplate
       currentUserName={profile.full_name ?? user.email ?? "Admin"}
@@ -54,6 +60,7 @@ export default async function AdminLayout({
       pendingSignupCount={pendingSignupCount ?? 0}
       pendingTestimonialCount={pendingTestimonialCount ?? 0}
       openErrorTicketCount={openErrorTicketCount ?? 0}
+      newSuggestionCount={newSuggestionCount ?? 0}
     >
       {children}
     </AdminPageTemplate>

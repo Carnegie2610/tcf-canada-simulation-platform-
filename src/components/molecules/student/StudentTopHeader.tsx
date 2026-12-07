@@ -223,6 +223,13 @@ export function StudentTopHeader({
               <div className="px-3 py-2 border-b border-[var(--slate-800)]">
                 <p className="truncate text-xs font-medium text-[var(--brand-white)]">{currentUserName}</p>
               </div>
+              <Link
+                href="/dashboard/suggestions"
+                onClick={() => setDropdownOpen(false)}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-[var(--slate-300)] hover:bg-[var(--slate-800)] hover:text-[var(--brand-white)] transition-colors"
+              >
+                💡 Vos suggestions
+              </Link>
               <button
                 onClick={handleSignOut}
                 disabled={signOutLoading}

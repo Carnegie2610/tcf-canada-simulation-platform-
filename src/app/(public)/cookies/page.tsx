@@ -57,6 +57,13 @@ const essentialStorage: CookieRow[] = [
     provider: "Objectif 4C2",
   },
   {
+    name: "o4c2_chatbot_v1 (stockage de session)",
+    purpose:
+      "Conserve la conversation en cours avec l'assistant (chatbot) pendant votre visite. Aucun cookie n'est utilisé.",
+    duration: "Fermeture de l'onglet",
+    provider: "Objectif 4C2",
+  },
+  {
     name: "admin_dashboard_filter (stockage local, administrateurs)",
     purpose: "Mémorise le filtre de période du tableau de bord administrateur.",
     duration: "Jusqu'à ce que vous l'effaciez",

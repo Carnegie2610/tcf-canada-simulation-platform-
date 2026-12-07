@@ -15,6 +15,7 @@ interface AdminShellProps {
   pendingSignupCount?: number;
   pendingTestimonialCount?: number;
   openErrorTicketCount?: number;
+  newSuggestionCount?: number;
 }
 
 // The four question banks are collapsed under one "Questions" group — they share a
@@ -40,6 +41,7 @@ const navItems = [
   { label: "Clés API", href: "/admin/api-keys", icon: "🔑", superAdminOnly: false },
   { label: "Tickets d'erreurs", href: "/admin/pipeline-logs", icon: "🐞", superAdminOnly: false },
   { label: "Tickets Support", href: "/admin/tickets", icon: "🎫", superAdminOnly: false },
+  { label: "Suggestions", href: "/admin/suggestions", icon: "💡", superAdminOnly: false },
   { label: "Prompts IA", href: "/admin/prompts", icon: "⌘", superAdminOnly: true },
   { label: "Mes Commissions", href: "/admin/commissions", icon: "💸", superAdminOnly: true },
 ];
@@ -58,6 +60,7 @@ export function AdminShell({
   pendingSignupCount = 0,
   pendingTestimonialCount = 0,
   openErrorTicketCount = 0,
+  newSuggestionCount = 0,
 }: AdminShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const closeSidebar = () => setSidebarOpen(false);
@@ -148,7 +151,9 @@ export function AdminShell({
                         ? pendingTestimonialCount
                         : item.href === "/admin/pipeline-logs"
                           ? openErrorTicketCount
-                          : undefined
+                          : item.href === "/admin/suggestions"
+                            ? newSuggestionCount
+                            : undefined
                 }
               />
             ))}
