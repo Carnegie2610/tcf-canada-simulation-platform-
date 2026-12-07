@@ -38,6 +38,7 @@ import type {
   UserSearchParams,
 } from "./types";
 import type { CombinationTaskEval } from "@/lib/schemas";
+import type { PaymentRecordFailure } from "./paymentRecording";
 import type { ActivityDay } from "@/components/organisms/student/ConsistencyTracker";
 
 const ERROR_TYPES: ReadonlySet<string> = new Set([
@@ -393,10 +394,39 @@ export async function listUsers(
   };
 }
 
+/** A saved account, plus whether the sale it represents reached `payments`. */
+export interface SavedUser {
+  profile: AdminProfile;
+  /**
+   * Set when the profile was saved but its payment row(s) were not: the
+   * commission is then missing from the commissions page until fixed. The
+   * caller must report it, never drop it.
+   */
+  paymentFailure: PaymentRecordFailure | null;
+}
+
+interface PaymentRow {
+  plan: AssignedPlan;
+}
+
+async function insertPayments(
+  client: SupabaseClient,
+  rows: readonly PaymentRow[]
+): Promise<PaymentRecordFailure | null> {
+  if (rows.length === 0) return null;
+  const { error } = await client.from("payments").insert(rows);
+  if (!error) return null;
+  return {
+    plans: rows.map((r) => r.plan),
+    message: error.message,
+    code: error.code ?? null,
+  };
+}
+
 export async function createUser(
   adminSupabase: SupabaseClient,
   data: CreateUserInput
-): Promise<AdminProfile> {
+): Promise<SavedUser> {
   const { data: authData, error: authError } =
     await adminSupabase.auth.admin.createUser({
       email: data.email,
@@ -432,6 +462,7 @@ export async function createUser(
     throw new Error(profileError?.message ?? "Failed to create profile");
   }
 
+  let paymentFailure: PaymentRecordFailure | null = null;
   if (data.role === "student") {
     // EE and EO packs are picked independently — log one payment row per pack
     // actually chosen, each with that pack's own real price/commission, so the
@@ -451,12 +482,10 @@ export async function createUser(
         };
       });
 
-    if (rows.length > 0) {
-      await adminSupabase.from("payments").insert(rows);
-    }
+    paymentFailure = await insertPayments(adminSupabase, rows);
   }
 
-  return profile as AdminProfile;
+  return { profile: profile as AdminProfile, paymentFailure };
 }
 
 export async function updateUser(
@@ -469,7 +498,7 @@ export async function updateUser(
    * admin's upgrade would update the profile but silently record no revenue.
    */
   adminSupabase?: SupabaseClient
-): Promise<AdminProfile> {
+): Promise<SavedUser> {
   // `bill_plan_change` is a UI signal, not a column — strip it before the update.
   const { bill_plan_change: billPlanChange, ...profileFields } = data;
 
@@ -494,6 +523,7 @@ export async function updateUser(
   }
 
   const updated = profile as AdminProfile;
+  let paymentFailure: PaymentRecordFailure | null = null;
 
   if (billPlanChange && before) {
     // One row per pack that actually changed, at that pack's own full price and
@@ -522,20 +552,12 @@ export async function updateUser(
       });
 
       // Never let a failed sale log undo a successful profile update — the quota
-      // change is what the student is waiting on. Surface it in the logs instead.
-      const { error: payError } = await (adminSupabase ?? supabase)
-        .from("payments")
-        .insert(rows);
-      if (payError) {
-        console.error("[updateUser] plan change not recorded in payments:", payError, {
-          userId,
-          plans: changed,
-        });
-      }
+      // change is what the student is waiting on. The caller reports it instead.
+      paymentFailure = await insertPayments(adminSupabase ?? supabase, rows);
     }
   }
 
-  return updated;
+  return { profile: updated, paymentFailure };
 }
 
 export async function deleteUser(

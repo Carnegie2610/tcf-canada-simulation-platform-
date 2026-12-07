@@ -22,9 +22,10 @@ const createdProfile = {
   full_name: "Awa Ngono",
   role: "student",
 };
+type PaymentFailure = { plans: string[]; message: string; code: string | null };
 const createUser = vi.fn(async (_client: unknown, input: { role: string }) => ({
-  ...createdProfile,
-  role: input.role,
+  profile: { ...createdProfile, role: input.role },
+  paymentFailure: null as PaymentFailure | null,
 }));
 vi.mock("@/lib/admin/queries", () => ({
   listUsers: vi.fn(),
@@ -37,8 +38,9 @@ vi.mock("@/lib/email/sendWelcomeEmail", () => ({
   sendWelcomeEmail: (req: Record<string, unknown>, route: string) => sendWelcomeEmail(req, route),
 }));
 
+const reportError = vi.fn(async (_input: Record<string, unknown>) => {});
 vi.mock("@/lib/logging/reportError", () => ({
-  reportError: async () => {},
+  reportError: (input: Record<string, unknown>) => reportError(input),
   resolveUserIdFromCookieHeader: async () => null,
 }));
 
@@ -82,6 +84,7 @@ describe("POST /api/admin/users — welcome email", () => {
   beforeEach(() => {
     role = "admin";
     createUser.mockClear();
+    reportError.mockClear();
     sendWelcomeEmail.mockReset();
     scheduled.length = 0;
   });
@@ -142,5 +145,56 @@ describe("POST /api/admin/users — welcome email", () => {
 
     expect(res.status).toBe(500);
     expect(sendWelcomeEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/admin/users — payment recording", () => {
+  beforeEach(() => {
+    role = "admin";
+    createUser.mockClear();
+    reportError.mockClear();
+    sendWelcomeEmail.mockReset();
+    sendWelcomeEmail.mockResolvedValue({ sent: true, id: "email_1" });
+    scheduled.length = 0;
+  });
+
+  it("returns no warning and files no ticket when the payment is recorded", async () => {
+    const res = await POST(post(studentBody));
+    await Promise.all(scheduled);
+
+    expect(res.status).toBe(201);
+    const json = (await res.json()) as { warning?: string };
+    expect(json.warning).toBeUndefined();
+    expect(reportError).not.toHaveBeenCalled();
+  });
+
+  it("keeps the account, warns the admin and files a ticket when the payment is not recorded", async () => {
+    createUser.mockImplementationOnce(async (_client, input) => ({
+      profile: { ...createdProfile, role: input.role },
+      paymentFailure: { plans: ["PLAN_10000"], message: "connection reset", code: null },
+    }));
+
+    const res = await POST(post(studentBody));
+    await Promise.all(scheduled);
+
+    expect(res.status).toBe(201);
+    const json = (await res.json()) as { data: { id: string }; warning?: string };
+    expect(json.data.id).toBe(createdProfile.id);
+    expect(json.warning).toContain("Montant à régler");
+
+    expect(reportError).toHaveBeenCalledTimes(1);
+    expect(reportError.mock.calls[0][0]).toMatchObject({
+      source: "api",
+      route: "/api/admin/users",
+      userId: createdProfile.id,
+      context: {
+        stage: "create_user",
+        plans: ["PLAN_10000"],
+        dbError: "connection reset",
+        dbCode: null,
+      },
+    });
+    // The welcome email still goes out: the student's account is fine.
+    expect(sendWelcomeEmail).toHaveBeenCalledTimes(1);
   });
 });

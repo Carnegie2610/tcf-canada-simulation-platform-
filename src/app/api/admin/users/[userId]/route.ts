@@ -5,6 +5,7 @@ import { UpdateUserSchema } from "@/lib/schemas-admin";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { withErrorReporting } from "@/lib/logging/withErrorReporting";
+import { PAYMENT_NOT_RECORDED_WARNING, reportUnrecordedPayment } from "@/lib/admin/paymentRecording";
 
 async function requireAdmin(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>) {
   const { data: { user } } = await supabase.auth.getUser();
@@ -45,7 +46,16 @@ async function PATCHHandler(
   try {
     // Service-role client passed through so a pack change can be logged to
     // `payments`, which RLS otherwise restricts to super_admins.
-    const profile = await updateUser(supabase, userId, parsed.data, createSupabaseAdminClient());
+    const { profile, paymentFailure } = await updateUser(
+      supabase,
+      userId,
+      parsed.data,
+      createSupabaseAdminClient()
+    );
+    if (paymentFailure) {
+      await reportUnrecordedPayment(request.nextUrl.pathname, userId, paymentFailure, "plan_change");
+      return NextResponse.json({ data: profile, warning: PAYMENT_NOT_RECORDED_WARNING });
+    }
     return NextResponse.json({ data: profile });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Internal server error";

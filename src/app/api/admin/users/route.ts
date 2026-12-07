@@ -5,6 +5,7 @@ import { UserSearchParamsSchema, CreateUserSchema } from "@/lib/schemas-admin";
 import { NextRequest, NextResponse, after } from "next/server";
 import { sendWelcomeEmail } from "@/lib/email/sendWelcomeEmail";
 import { withErrorReporting } from "@/lib/logging/withErrorReporting";
+import { PAYMENT_NOT_RECORDED_WARNING, reportUnrecordedPayment } from "@/lib/admin/paymentRecording";
 
 async function requireAdmin(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>) {
   const { data: { user } } = await supabase.auth.getUser();
@@ -51,7 +52,7 @@ async function POSTHandler(request: NextRequest) {
 
   try {
     const adminSupabase = createSupabaseAdminClient();
-    const profile = await createUser(adminSupabase, {
+    const { profile, paymentFailure } = await createUser(adminSupabase, {
       ...parsed.data,
       assigned_plan_ee: parsed.data.assigned_plan_ee ?? null,
       assigned_plan_eo: parsed.data.assigned_plan_eo ?? null,
@@ -59,6 +60,12 @@ async function POSTHandler(request: NextRequest) {
       eo_simulations_quota: parsed.data.eo_simulations_quota ?? null,
       expires_at: parsed.data.expires_at ?? null,
     });
+
+    // The account exists either way; a missing payment row only loses the
+    // commission, so it is filed as a ticket and shown to the admin.
+    if (paymentFailure) {
+      await reportUnrecordedPayment(request.nextUrl.pathname, profile.id, paymentFailure, "create_user");
+    }
 
     // Welcome email for students — scheduled after the response so the admin
     // isn't kept waiting, and so an email failure can never fail the account
@@ -83,7 +90,10 @@ async function POSTHandler(request: NextRequest) {
       );
     }
 
-    return NextResponse.json({ data: profile }, { status: 201 });
+    return NextResponse.json(
+      paymentFailure ? { data: profile, warning: PAYMENT_NOT_RECORDED_WARNING } : { data: profile },
+      { status: 201 }
+    );
   } catch (err) {
     const message = err instanceof Error ? err.message : "Internal server error";
     return NextResponse.json({ error: message }, { status: 500 });

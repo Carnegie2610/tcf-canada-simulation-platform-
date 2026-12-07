@@ -172,6 +172,12 @@ export function UserForm({ mode, initial, prefill, currentUserRole, onSuccess, o
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPw, setShowPw] = useState(false);
+  // Saved, but the server flagged a problem the admin must see (e.g. the sale
+  // wasn't recorded) — the form stays open on the warning instead of closing.
+  const [savedWithWarning, setSavedWithWarning] = useState<{
+    profile: AdminProfile;
+    warning: string;
+  } | null>(null);
 
   // On create, pre-select a sensible starter pack. On edit, always mirror what the
   // student actually has — defaulting to a plan here silently granted an EE pack to
@@ -335,6 +341,8 @@ export function UserForm({ mode, initial, prefill, currentUserRole, onSuccess, o
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // Already saved: submitting again would create the account a second time.
+    if (savedWithWarning) return;
     setError(null);
 
     const payload = {
@@ -365,9 +373,13 @@ export function UserForm({ mode, initial, prefill, currentUserRole, onSuccess, o
         body: JSON.stringify(parsed.data),
       });
 
-      const json = (await res.json()) as { data?: AdminProfile; error?: string };
+      const json = (await res.json()) as { data?: AdminProfile; error?: string; warning?: string };
       if (!res.ok) {
         setError(friendlyError(json.error));
+        return;
+      }
+      if (json.warning) {
+        setSavedWithWarning({ profile: json.data!, warning: json.warning });
         return;
       }
       onSuccess(json.data!);
@@ -607,27 +619,47 @@ export function UserForm({ mode, initial, prefill, currentUserRole, onSuccess, o
             </p>
           )}
 
-          <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onCancel}
-              disabled={loading}
-              className="rounded-lg border border-[var(--slate-700)] px-4 py-2 text-sm text-[var(--slate-300)] hover:text-[var(--brand-white)] transition-colors disabled:opacity-50"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="rounded-lg bg-[var(--blue-600)] px-5 py-2 text-sm font-semibold text-white hover:bg-[var(--blue-500)] transition-colors disabled:opacity-50"
-            >
-              {loading
-                ? "Enregistrement..."
-                : mode === "create"
-                ? "Créer"
-                : "Mettre à jour"}
-            </button>
-          </div>
+          {savedWithWarning ? (
+            <div className="space-y-3 pt-2">
+              <p
+                role="alert"
+                className="rounded-lg border border-amber-700/50 bg-amber-950/20 px-3 py-2 text-sm text-[var(--accent-amber-text)]"
+              >
+                {savedWithWarning.warning}
+              </p>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => onSuccess(savedWithWarning.profile)}
+                  className="rounded-lg bg-[var(--blue-600)] px-5 py-2 text-sm font-semibold text-white hover:bg-[var(--blue-500)] transition-colors"
+                >
+                  Compris
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={onCancel}
+                disabled={loading}
+                className="rounded-lg border border-[var(--slate-700)] px-4 py-2 text-sm text-[var(--slate-300)] hover:text-[var(--brand-white)] transition-colors disabled:opacity-50"
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="rounded-lg bg-[var(--blue-600)] px-5 py-2 text-sm font-semibold text-white hover:bg-[var(--blue-500)] transition-colors disabled:opacity-50"
+              >
+                {loading
+                  ? "Enregistrement..."
+                  : mode === "create"
+                  ? "Créer"
+                  : "Mettre à jour"}
+              </button>
+            </div>
+          )}
         </form>
       </div>
     </div>

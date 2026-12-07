@@ -5,8 +5,11 @@ import { requireAdminApi } from "@/lib/admin/requireAdminApi";
 import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 import { ErrorTicketUpdateSchema, buildStatusUpdate } from "@/lib/logging/errorTickets";
 
+// error_tickets reaches profiles two ways — resolved_by, and many-to-many through
+// error_ticket_users — so the embed must name the FK or PostgREST rejects it
+// (PGRST201 "more than one relationship was found").
 const DETAIL_COLUMNS =
-  "id, fingerprint, source, route, message, stack, status, occurrence_count, affected_user_count, reopened_count, first_seen_at, last_seen_at, admin_note, resolved_at, resolver:profiles(full_name)";
+  "id, fingerprint, source, route, message, stack, status, occurrence_count, affected_user_count, reopened_count, first_seen_at, last_seen_at, admin_note, resolved_at, resolver:profiles!error_tickets_resolved_by_fkey(full_name)";
 
 async function GETHandler(
   _request: NextRequest,

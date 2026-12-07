@@ -63,15 +63,19 @@ export function CommissionPayoutPanel({ initialOverview }: CommissionPayoutPanel
   const isUpToDate = outstanding.total <= 0;
 
   return (
-    <section className="space-y-4" aria-labelledby="outstanding-title">
-      <div
+    // A fragment, not a wrapper: placed in the commissions page's two-column row,
+    // the card is the cell beside "Chiffre d'Affaires Total" and the history
+    // spans the whole row underneath.
+    <>
+      <section
+        aria-labelledby="outstanding-title"
         className={`rounded-2xl border-2 p-6 ${
           isUpToDate
             ? "border-emerald-700/50 bg-emerald-950/20"
             : "border-amber-600/60 bg-amber-950/20"
         }`}
       >
-        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between lg:flex-col lg:items-start lg:justify-start">
           <div className="space-y-2">
             <p
               id="outstanding-title"
@@ -98,7 +102,7 @@ export function CommissionPayoutPanel({ initialOverview }: CommissionPayoutPanel
             </p>
           </div>
 
-          <div className="flex flex-col items-start gap-2 md:items-end">
+          <div className="flex flex-col items-start gap-2 md:items-end lg:items-start">
             {isUpToDate ? (
               <span className="rounded-lg border border-emerald-600/60 bg-emerald-900/30 px-4 py-2 text-sm font-semibold text-emerald-400">
                 À jour ✓
@@ -118,26 +122,28 @@ export function CommissionPayoutPanel({ initialOverview }: CommissionPayoutPanel
             {loadError && <p className="text-xs text-red-400">{loadError}</p>}
           </div>
         </div>
+      </section>
+
+      <div className="space-y-4 lg:col-span-2">
+        <button
+          type="button"
+          onClick={() => setHistoryOpen((o) => !o)}
+          aria-expanded={historyOpen}
+          className="flex items-center gap-2 text-xs font-semibold text-[var(--slate-400)] transition-colors hover:text-[var(--slate-200)]"
+        >
+          <span className={`inline-block transition-transform ${historyOpen ? "rotate-90" : ""}`}>▸</span>
+          {historyOpen ? "Masquer" : "Voir"} l&apos;historique des règlements ({overview.historyTotal})
+        </button>
+
+        {historyOpen && (
+          <PayoutHistoryTable
+            rows={overview.history}
+            total={overview.historyTotal}
+            page={overview.historyPage}
+            onPageChange={(p) => void refresh(p)}
+          />
+        )}
       </div>
-
-      <button
-        type="button"
-        onClick={() => setHistoryOpen((o) => !o)}
-        aria-expanded={historyOpen}
-        className="flex items-center gap-2 text-xs font-semibold text-[var(--slate-400)] transition-colors hover:text-[var(--slate-200)]"
-      >
-        <span className={`inline-block transition-transform ${historyOpen ? "rotate-90" : ""}`}>▸</span>
-        {historyOpen ? "Masquer" : "Voir"} l&apos;historique des règlements ({overview.historyTotal})
-      </button>
-
-      {historyOpen && (
-        <PayoutHistoryTable
-          rows={overview.history}
-          total={overview.historyTotal}
-          page={overview.historyPage}
-          onPageChange={(p) => void refresh(p)}
-        />
-      )}
 
       {modalOpen && (
         <SettlePayoutModal
@@ -149,6 +155,6 @@ export function CommissionPayoutPanel({ initialOverview }: CommissionPayoutPanel
           }}
         />
       )}
-    </section>
+    </>
   );
 }

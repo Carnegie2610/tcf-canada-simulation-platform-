@@ -70,7 +70,7 @@ interface CommissionsData {
 
 interface CommissionsPageProps {
   initialData: CommissionsData;
-  /** "Montant à régler" card + payout history, rendered above the period filters. */
+  /** "Montant à régler" card (beside "Chiffre d'Affaires Total") + payout history below. */
   payoutPanel?: ReactNode;
 }
 
@@ -269,8 +269,6 @@ export function CommissionsPage({ initialData, payoutPanel }: CommissionsPagePro
         </p>
       </div>
 
-      {payoutPanel}
-
       {/* Unified filter bar */}
       <div className="relative flex gap-2 flex-wrap items-center" ref={calRef}>
         {(Object.keys(PERIOD_LABELS) as Exclude<Period, "custom">[]).map((p) => (
@@ -453,15 +451,21 @@ export function CommissionsPage({ initialData, payoutPanel }: CommissionsPagePro
         </div>
       </div>
 
-      {/* Headline figure — full width, largest type on the page */}
-      <div className="rounded-xl border-2 border-[var(--slate-700)] bg-[var(--slate-900)] p-6">
-        <p className="text-sm font-semibold uppercase tracking-wide text-[var(--slate-400)]">
-          Chiffre d&apos;Affaires Total
-        </p>
-        <p className="mt-1.5 text-5xl font-extrabold text-[var(--slate-200)]">{fmt(data.totalRevenue)}</p>
-        <p className="mt-1.5 text-xs text-[var(--slate-500)]">
-          {period === "all" ? "Cumul depuis le lancement" : "Sur la période sélectionnée"}
-        </p>
+      {/* Headline figures, side by side: total revenue and "Montant à régler".
+          The payout panel renders its card as this row's second cell and its
+          history across the full row below (see CommissionPayoutPanel). */}
+      <div className={`grid grid-cols-1 gap-4 ${payoutPanel ? "lg:grid-cols-2" : ""}`}>
+        <div className="flex flex-col justify-center rounded-xl border-2 border-[var(--slate-700)] bg-[var(--slate-900)] p-6">
+          <p className="text-sm font-semibold uppercase tracking-wide text-[var(--slate-400)]">
+            Chiffre d&apos;Affaires Total
+          </p>
+          <p className="mt-1.5 text-5xl font-extrabold text-[var(--slate-200)]">{fmt(data.totalRevenue)}</p>
+          <p className="mt-1.5 text-xs text-[var(--slate-500)]">
+            {period === "all" ? "Cumul depuis le lancement" : "Sur la période sélectionnée"}
+          </p>
+        </div>
+
+        {payoutPanel}
       </div>
 
       {/* Charts */}
