@@ -20,7 +20,6 @@ const FALLBACK_COLORS = [
   "bg-purple-600/20 text-purple-300",
   "bg-pink-600/20 text-pink-300",
 ];
-
 function colorForName(name: string): string {
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
