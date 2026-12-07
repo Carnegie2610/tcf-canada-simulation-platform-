@@ -2,21 +2,66 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getEmailConfig } from "@/lib/email/client";
 import { buildLoginUrl, renderWelcomeEmail } from "@/lib/email/templates/welcome";
+import {
+  renderLoginCodeEmail,
+  renderSupabaseLoginCodeTemplate,
+} from "@/lib/email/templates/loginCode";
 import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
-// DEV ONLY — renders the welcome email in the browser so its design can be
+// DEV ONLY — renders the emails in the browser so their design can be
 // checked without sending anything. Returns 404 in production.
+//
+// Welcome email (sent by the app through Resend):
 //   http://localhost:3000/api/dev/email-preview
 //   http://localhost:3000/api/dev/email-preview?format=text
 //   …?name=Awa&ee=40&eo=0
+//
+// Admin login code (sent by Supabase Auth, "Magic Link" template):
+//   http://localhost:3000/api/dev/email-preview?template=login-code
+//   …?template=login-code&format=supabase   → the HTML to paste into Supabase
 
 const PreviewQuerySchema = z.object({
+  template: z.enum(["welcome", "login-code"]).default("welcome"),
   name: z.string().max(60).default("Awa"),
-  email: z.string().email().max(255).default("awa.etudiante@example.com"),
+  email: z.string().email().max(255).optional(),
   ee: z.coerce.number().int().min(0).max(500).default(40),
   eo: z.coerce.number().int().min(0).max(500).default(25),
-  format: z.enum(["html", "text"]).default("html"),
+  code: z.string().regex(/^\d{4,10}$/).default("48201937"),
+  format: z.enum(["html", "text", "supabase"]).default("html"),
 });
+
+type PreviewQuery = z.infer<typeof PreviewQuerySchema>;
+
+const HTML = { "content-type": "text/html; charset=utf-8" };
+const TEXT = { "content-type": "text/plain; charset=utf-8" };
+
+function previewWelcome(q: PreviewQuery): NextResponse {
+  const email = q.email ?? "awa.etudiante@example.com";
+  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+  const rendered = renderWelcomeEmail({
+    firstName: q.name,
+    email,
+    planLabels: ["Forfait Découverte", "Forfait Oral Découverte"],
+    eeQuota: q.ee,
+    eoQuota: q.eo,
+    expiresAt,
+    loginUrl: buildLoginUrl(getEmailConfig().appUrl, email),
+  });
+
+  if (q.format === "text") {
+    return new NextResponse(`Objet : ${rendered.subject}\n\n${rendered.text}`, { headers: TEXT });
+  }
+  return new NextResponse(rendered.html, { headers: HTML });
+}
+
+function previewLoginCode(q: PreviewQuery): NextResponse {
+  if (q.format === "supabase") {
+    const template = renderSupabaseLoginCodeTemplate();
+    return new NextResponse(template.html, { headers: TEXT });
+  }
+  const email = q.email ?? "admin@objectif4c2.com";
+  return new NextResponse(renderLoginCodeEmail({ code: q.code, email }).html, { headers: HTML });
+}
 
 async function GETHandler(request: NextRequest) {
   if (process.env.NODE_ENV === "production") {
@@ -30,26 +75,9 @@ async function GETHandler(request: NextRequest) {
     return NextResponse.json({ error: "invalid_query" }, { status: 400 });
   }
 
-  const q = parsed.data;
-  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-  const rendered = renderWelcomeEmail({
-    firstName: q.name,
-    email: q.email,
-    planLabels: ["Forfait Découverte", "Forfait Oral Découverte"],
-    eeQuota: q.ee,
-    eoQuota: q.eo,
-    expiresAt,
-    loginUrl: buildLoginUrl(getEmailConfig().appUrl, q.email),
-  });
-
-  if (q.format === "text") {
-    return new NextResponse(`Objet : ${rendered.subject}\n\n${rendered.text}`, {
-      headers: { "content-type": "text/plain; charset=utf-8" },
-    });
-  }
-  return new NextResponse(rendered.html, {
-    headers: { "content-type": "text/html; charset=utf-8" },
-  });
+  return parsed.data.template === "login-code"
+    ? previewLoginCode(parsed.data)
+    : previewWelcome(parsed.data);
 }
 
 export const GET = withErrorReporting(GETHandler);
