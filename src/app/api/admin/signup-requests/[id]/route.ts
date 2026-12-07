@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const UpdateStatusSchema = z.object({
   status: z.enum(["approved", "rejected"]),
 });
 
-export async function PATCH(
+async function PATCHHandler(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -45,3 +46,5 @@ export async function PATCH(
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ data });
 }
+
+export const PATCH = withErrorReporting(PATCHHandler);

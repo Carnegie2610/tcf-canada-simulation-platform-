@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const MarkReadSchema = z.object({
   items: z
@@ -20,7 +21,7 @@ const MarkReadSchema = z.object({
  * writes to auth.uid(), so a student cannot mark anything on someone else's behalf
  * even by forging the body.
  */
-export async function POST(request: NextRequest) {
+async function POSTHandler(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -55,3 +56,5 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({ ok: true });
 }
+
+export const POST = withErrorReporting(POSTHandler);

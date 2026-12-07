@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 /**
  * Records that the announcement modal was shown to the signed-in student once
@@ -14,7 +15,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
  * exactly one column, always scoped to the caller's own row. Nothing in the
  * request can influence which row or which field is touched.
  */
-export async function POST() {
+async function POSTHandler() {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -52,3 +53,5 @@ export async function POST() {
 
   return NextResponse.json({ ok: true });
 }
+
+export const POST = withErrorReporting(POSTHandler);

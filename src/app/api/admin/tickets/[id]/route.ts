@@ -1,6 +1,7 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const UpdateTicketSchema = z.object({
   status: z.enum(["open", "in_progress", "resolved"]),
@@ -23,7 +24,7 @@ async function requireAdmin(supabase: Awaited<ReturnType<typeof createSupabaseSe
   return { user };
 }
 
-export async function PATCH(
+async function PATCHHandler(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -55,3 +56,5 @@ export async function PATCH(
 
   return NextResponse.json({ data });
 }
+
+export const PATCH = withErrorReporting(PATCHHandler);

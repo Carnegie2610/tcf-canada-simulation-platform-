@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const ORAL_RECORDINGS_BUCKET = "oral-recordings";
 const SIGNED_URL_TTL_SECONDS = 300; // playback-only, short-lived
@@ -23,7 +24,7 @@ async function requireAdmin(supabase: Awaited<ReturnType<typeof createSupabaseSe
   return { user };
 }
 
-export async function GET(
+async function GETHandler(
   _request: NextRequest,
   { params }: { params: Promise<{ submissionId: string }> }
 ) {
@@ -74,3 +75,5 @@ export async function GET(
 
   return NextResponse.json(urls);
 }
+
+export const GET = withErrorReporting(GETHandler);

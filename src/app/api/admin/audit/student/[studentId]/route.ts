@@ -2,6 +2,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getStudentAuditData } from "@/lib/admin/queries";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 async function requireAdmin(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>) {
   const { data: { user } } = await supabase.auth.getUser();
@@ -20,7 +21,7 @@ async function requireAdmin(supabase: Awaited<ReturnType<typeof createSupabaseSe
   return { user, role: profile.role };
 }
 
-export async function GET(
+async function GETHandler(
   _request: NextRequest,
   { params }: { params: Promise<{ studentId: string }> }
 ) {
@@ -41,3 +42,5 @@ export async function GET(
 
   return NextResponse.json({ data: auditData });
 }
+
+export const GET = withErrorReporting(GETHandler);

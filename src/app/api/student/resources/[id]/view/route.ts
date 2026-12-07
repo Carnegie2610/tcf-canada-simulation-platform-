@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const RESOURCES_BUCKET = "resources";
 /** Short-lived on purpose: long enough to open and read, too short to pass around. */
@@ -12,7 +13,7 @@ const SIGNED_URL_TTL_SECONDS = 60 * 60;
  * only way to reach a file — a student who knows a storage path still can't fetch
  * it directly, and the URL they do get expires.
  */
-export async function GET(
+async function GETHandler(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -52,3 +53,5 @@ export async function GET(
 
   return NextResponse.json({ url: signed.signedUrl, title: resource.title });
 }
+
+export const GET = withErrorReporting(GETHandler);

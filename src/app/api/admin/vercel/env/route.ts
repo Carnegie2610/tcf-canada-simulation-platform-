@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const ALLOWED_KEYS = [
   "GEMINI_API_KEY",
@@ -46,7 +47,7 @@ async function fetchVercelEnvs(): Promise<VercelEnvVar[] | null> {
   return data.envs ?? [];
 }
 
-export async function GET() {
+async function GETHandler() {
   const supabase = await createSupabaseServerClient();
   const auth = await requireAdmin(supabase);
   if (auth.error) return auth.error;
@@ -109,7 +110,7 @@ interface SetEnvBody {
   value: string;
 }
 
-export async function POST(request: NextRequest) {
+async function POSTHandler(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
   const auth = await requireAdmin(supabase);
   if (auth.error) return auth.error;
@@ -162,3 +163,6 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({ ok: true, action: existing ? "updated" : "created" });
 }
+
+export const GET = withErrorReporting(GETHandler);
+export const POST = withErrorReporting(POSTHandler);

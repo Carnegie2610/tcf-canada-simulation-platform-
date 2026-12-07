@@ -4,6 +4,7 @@ import { UpdateOralCombinationSchema } from "@/lib/schemas-admin";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 async function requireAdmin(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>) {
   const {
@@ -24,7 +25,7 @@ async function requireAdmin(supabase: Awaited<ReturnType<typeof createSupabaseSe
   return { user, role: profile.role as string };
 }
 
-export async function PATCH(
+async function PATCHHandler(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -54,7 +55,7 @@ export async function PATCH(
   }
 }
 
-export async function DELETE(
+async function DELETEHandler(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -77,3 +78,6 @@ export async function DELETE(
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
+
+export const PATCH = withErrorReporting(PATCHHandler);
+export const DELETE = withErrorReporting(DELETEHandler);

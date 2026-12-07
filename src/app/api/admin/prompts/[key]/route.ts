@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const ALLOWED_PROMPT_KEYS = ["combination_evaluation", "single_evaluation"];
 
@@ -16,7 +17,7 @@ async function requireSuperAdmin(supabase: Awaited<ReturnType<typeof createSupab
 
 interface PatchBody { prompt_text: string; }
 
-export async function PATCH(
+async function PATCHHandler(
   request: NextRequest,
   { params }: { params: Promise<{ key: string }> }
 ) {
@@ -48,3 +49,5 @@ export async function PATCH(
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ ok: true });
 }
+
+export const PATCH = withErrorReporting(PATCHHandler);

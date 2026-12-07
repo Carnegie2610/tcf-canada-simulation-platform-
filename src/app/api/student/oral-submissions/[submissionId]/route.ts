@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 /**
  * Final submit step for an oral attempt: called either when the student
@@ -11,7 +12,7 @@ import { revalidatePath } from "next/cache";
  * complete and hands off to the evaluation pipeline (pipeline_status stays
  * "pending" until the evaluate route picks it up).
  */
-export async function PATCH(
+async function PATCHHandler(
   _request: NextRequest,
   { params }: { params: Promise<{ submissionId: string }> }
 ) {
@@ -58,3 +59,5 @@ export async function PATCH(
   revalidatePath("/dashboard/expression-orale");
   return NextResponse.json({ ok: true });
 }
+
+export const PATCH = withErrorReporting(PATCHHandler);

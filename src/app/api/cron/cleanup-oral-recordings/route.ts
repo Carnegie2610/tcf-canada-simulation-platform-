@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 export const maxDuration = 60;
 
@@ -14,7 +15,7 @@ interface SubmissionRow {
   audio_path_task_3: string | null;
 }
 
-export async function GET(request: NextRequest) {
+async function GETHandler(request: NextRequest) {
   const cronSecret = process.env.CRON_SECRET;
   if (!cronSecret) {
     return NextResponse.json({ error: "cron_secret_not_configured" }, { status: 500 });
@@ -84,3 +85,5 @@ export async function GET(request: NextRequest) {
     deletedFiles: allPaths.length,
   });
 }
+
+export const GET = withErrorReporting(GETHandler);

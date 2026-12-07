@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const ALLOWED_KEYS = [
   "GEMINI_API_KEY",
@@ -28,7 +29,7 @@ function maskKey(value: string): string {
   return value.slice(0, 6) + "••••••••••••" + value.slice(-4);
 }
 
-export async function GET(
+async function GETHandler(
   _req: Request,
   { params }: { params: Promise<{ key: string }> }
 ) {
@@ -67,7 +68,7 @@ export async function GET(
   return NextResponse.json({ masked: maskKey(decrypted.value ?? "") });
 }
 
-export async function DELETE(
+async function DELETEHandler(
   _req: Request,
   { params }: { params: Promise<{ key: string }> }
 ) {
@@ -104,3 +105,6 @@ export async function DELETE(
 
   return NextResponse.json({ ok: true });
 }
+
+export const GET = withErrorReporting(GETHandler);
+export const DELETE = withErrorReporting(DELETEHandler);

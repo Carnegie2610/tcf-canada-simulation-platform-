@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 export const RESOURCES_BUCKET = "resources";
 
@@ -39,7 +40,7 @@ async function ensureBucket(): Promise<void> {
   await admin.storage.createBucket(RESOURCES_BUCKET, { public: false });
 }
 
-export async function GET() {
+async function GETHandler() {
   const supabase = await createSupabaseServerClient();
   const auth = await requireAdmin(supabase);
   if (auth.error) return auth.error;
@@ -58,7 +59,7 @@ export async function GET() {
  * to storage. Routing a PDF through this serverless function would risk the
  * platform's request body limit on larger books.
  */
-export async function POST(request: NextRequest) {
+async function POSTHandler(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
   const auth = await requireAdmin(supabase);
   if (auth.error) return auth.error;
@@ -93,7 +94,7 @@ export async function POST(request: NextRequest) {
 }
 
 /** Step 2: the bytes are in storage, so record the catalogue entry. */
-export async function PATCH(request: NextRequest) {
+async function PATCHHandler(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
   const auth = await requireAdmin(supabase);
   if (auth.error) return auth.error;
@@ -113,3 +114,7 @@ export async function PATCH(request: NextRequest) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ data }, { status: 201 });
 }
+
+export const GET = withErrorReporting(GETHandler);
+export const POST = withErrorReporting(POSTHandler);
+export const PATCH = withErrorReporting(PATCHHandler);

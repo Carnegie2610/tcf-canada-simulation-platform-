@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const StartCombinationSchema = z.object({
   combinationId: z.string().uuid(),
 });
 
-export async function POST(request: NextRequest) {
+async function POSTHandler(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -70,3 +71,5 @@ export async function POST(request: NextRequest) {
   revalidatePath("/dashboard/combinations");
   return NextResponse.json({ submissionId: submission.id, resumed: false });
 }
+
+export const POST = withErrorReporting(POSTHandler);

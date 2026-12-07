@@ -1,5 +1,6 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 async function requireSuperAdmin(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>) {
   const { data: { user } } = await supabase.auth.getUser();
@@ -18,7 +19,7 @@ async function requireSuperAdmin(supabase: Awaited<ReturnType<typeof createSupab
   return { user };
 }
 
-export async function POST(
+async function POSTHandler(
   _request: NextRequest,
   { params }: { params: Promise<{ userId: string }> }
 ) {
@@ -46,3 +47,5 @@ export async function POST(
 
   return NextResponse.json({ data: { sent: true } });
 }
+
+export const POST = withErrorReporting(POSTHandler);

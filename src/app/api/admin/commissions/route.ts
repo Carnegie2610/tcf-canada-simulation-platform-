@@ -3,6 +3,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getPlanMeta } from "@/lib/plans";
 import { groupLedgerRows, type LedgerPaymentRow } from "@/lib/admin/commissions";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 function isEoPlan(plan: string): boolean {
   return getPlanMeta(plan).skillType === "eo";
@@ -46,7 +47,7 @@ function getPreviousDayRange(): { start: string; end: string } {
   return { start: start.toISOString(), end: end.toISOString() };
 }
 
-export async function GET(request: NextRequest) {
+async function GETHandler(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -220,3 +221,5 @@ export async function GET(request: NextRequest) {
     previousDayRevenueEe,
   });
 }
+
+export const GET = withErrorReporting(GETHandler);

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const UpdateTestimonialSchema = z.object({
   name: z.string().min(2).max(255).optional(),
@@ -28,7 +29,7 @@ async function requireAdmin(supabase: Awaited<ReturnType<typeof createSupabaseSe
   return { user };
 }
 
-export async function PATCH(
+async function PATCHHandler(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -67,7 +68,7 @@ export async function PATCH(
   return NextResponse.json({ data });
 }
 
-export async function DELETE(
+async function DELETEHandler(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -85,3 +86,6 @@ export async function DELETE(
 
   return new NextResponse(null, { status: 204 });
 }
+
+export const PATCH = withErrorReporting(PATCHHandler);
+export const DELETE = withErrorReporting(DELETEHandler);

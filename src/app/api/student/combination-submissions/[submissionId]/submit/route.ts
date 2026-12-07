@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
-export async function POST(
+async function POSTHandler(
   _request: NextRequest,
   { params }: { params: Promise<{ submissionId: string }> }
 ) {
@@ -33,3 +34,5 @@ export async function POST(
   revalidatePath("/dashboard/combinations");
   return NextResponse.json({ ok: true });
 }
+
+export const POST = withErrorReporting(POSTHandler);

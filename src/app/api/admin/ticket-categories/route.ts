@@ -1,6 +1,7 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const CreateCategorySchema = z.object({
   label: z.string().min(2).max(255),
@@ -23,7 +24,7 @@ async function requireAdmin(supabase: Awaited<ReturnType<typeof createSupabaseSe
   return { user };
 }
 
-export async function GET() {
+async function GETHandler() {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("ticket_categories")
@@ -34,7 +35,7 @@ export async function GET() {
   return NextResponse.json({ data: data ?? [] });
 }
 
-export async function POST(request: NextRequest) {
+async function POSTHandler(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
   const auth = await requireAdmin(supabase);
   if (auth.error) return auth.error;
@@ -57,3 +58,6 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({ data }, { status: 201 });
 }
+
+export const GET = withErrorReporting(GETHandler);
+export const POST = withErrorReporting(POSTHandler);

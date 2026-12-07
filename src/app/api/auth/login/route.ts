@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const LoginSchema = z.object({
   email: z.string().email(),
@@ -12,7 +13,7 @@ const LoginSchema = z.object({
 // response, before it ever reaches the browser — a Server Component can't write
 // cookies at all, so this Route Handler is the only place that can both verify the
 // password and guarantee no session leaks out ahead of the OTP step.
-export async function POST(request: NextRequest) {
+async function POSTHandler(request: NextRequest) {
   const body: unknown = await request.json();
   const parsed = LoginSchema.safeParse(body);
   if (!parsed.success) {
@@ -66,3 +67,5 @@ export async function POST(request: NextRequest) {
     id: authData.user.id,
   });
 }
+
+export const POST = withErrorReporting(POSTHandler);

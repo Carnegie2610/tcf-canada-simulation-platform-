@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 async function requireAdmin(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>) {
   const { data: { user } } = await supabase.auth.getUser();
@@ -19,7 +20,7 @@ async function requireAdmin(supabase: Awaited<ReturnType<typeof createSupabaseSe
 
 const EXAM_TYPES = ["EE", "EE_combination", "EO"] as const;
 
-export async function GET(request: NextRequest) {
+async function GETHandler(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
   const auth = await requireAdmin(supabase);
   if (auth.error) return auth.error;
@@ -44,3 +45,5 @@ export async function GET(request: NextRequest) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ data });
 }
+
+export const GET = withErrorReporting(GETHandler);

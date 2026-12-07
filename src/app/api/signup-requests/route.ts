@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const SignupRequestSchema = z.object({
   full_name: z.string().min(2).max(255),
@@ -17,7 +18,7 @@ const SignupRequestSchema = z.object({
  * what can be written (the caller can only ever create a 'pending' row; status and
  * reviewer fields are never taken from the request body).
  */
-export async function POST(request: NextRequest) {
+async function POSTHandler(request: NextRequest) {
   const body: unknown = await request.json();
   const parsed = SignupRequestSchema.safeParse(body);
   if (!parsed.success) {
@@ -56,3 +57,5 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({ ok: true }, { status: 201 });
 }
+
+export const POST = withErrorReporting(POSTHandler);

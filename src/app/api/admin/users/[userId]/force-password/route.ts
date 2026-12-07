@@ -2,6 +2,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const ForcePasswordSchema = z.object({
   password: z.string().min(8, "Le mot de passe doit contenir au moins 8 caractères"),
@@ -24,7 +25,7 @@ async function requireSuperAdmin(supabase: Awaited<ReturnType<typeof createSupab
   return { user };
 }
 
-export async function POST(
+async function POSTHandler(
   request: NextRequest,
   { params }: { params: Promise<{ userId: string }> }
 ) {
@@ -52,3 +53,5 @@ export async function POST(
 
   return NextResponse.json({ data: { updated: true } });
 }
+
+export const POST = withErrorReporting(POSTHandler);

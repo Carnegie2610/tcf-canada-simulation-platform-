@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const ORAL_RECORDINGS_BUCKET = "oral-recordings";
 
@@ -49,7 +50,7 @@ async function ensureOralRecordingsBucket(): Promise<void> {
   });
 }
 
-export async function POST(
+async function POSTHandler(
   request: NextRequest,
   { params }: { params: Promise<{ submissionId: string }> }
 ) {
@@ -123,7 +124,7 @@ export async function POST(
  * the POST above, since createSignedUploadUrl issues the URL before the
  * bytes exist — there is nothing to confirm synchronously at signing time.
  */
-export async function PATCH(
+async function PATCHHandler(
   request: NextRequest,
   { params }: { params: Promise<{ submissionId: string }> }
 ) {
@@ -165,3 +166,6 @@ export async function PATCH(
 
   return NextResponse.json({ ok: true });
 }
+
+export const POST = withErrorReporting(POSTHandler);
+export const PATCH = withErrorReporting(PATCHHandler);

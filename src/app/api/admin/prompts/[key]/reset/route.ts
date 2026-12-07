@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const ALLOWED_PROMPT_KEYS = ["combination_evaluation", "single_evaluation"];
 
@@ -14,7 +15,7 @@ async function requireSuperAdmin(supabase: Awaited<ReturnType<typeof createSupab
   return { user };
 }
 
-export async function POST(
+async function POSTHandler(
   _req: Request,
   { params }: { params: Promise<{ key: string }> }
 ) {
@@ -33,3 +34,5 @@ export async function POST(
 
   return NextResponse.json({ ok: true });
 }
+
+export const POST = withErrorReporting(POSTHandler);

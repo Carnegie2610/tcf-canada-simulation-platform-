@@ -2,6 +2,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getDashboardStats, getDashboardFeed, getDashboardChartData } from "@/lib/admin/queries";
 import type { DashboardFilter } from "@/lib/admin/types";
 import { NextRequest, NextResponse } from "next/server";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 async function requireAdmin(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>) {
   const { data: { user } } = await supabase.auth.getUser();
@@ -22,7 +23,7 @@ async function requireAdmin(supabase: Awaited<ReturnType<typeof createSupabaseSe
 
 const VALID_FILTERS: DashboardFilter[] = ["today", "yesterday", "before_yesterday", "all"];
 
-export async function GET(request: NextRequest) {
+async function GETHandler(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
   const auth = await requireAdmin(supabase);
   if (auth.error) return auth.error;
@@ -43,3 +44,5 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({ data: { stats, feed, charts } });
 }
+
+export const GET = withErrorReporting(GETHandler);

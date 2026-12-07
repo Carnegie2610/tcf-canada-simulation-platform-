@@ -1,6 +1,7 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const CreateMessageSchema = z.object({
   body: z.string().min(1).max(4000),
@@ -23,7 +24,7 @@ async function requireAdmin(supabase: Awaited<ReturnType<typeof createSupabaseSe
   return { user };
 }
 
-export async function POST(
+async function POSTHandler(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -67,3 +68,5 @@ export async function POST(
 
   return NextResponse.json({ data });
 }
+
+export const POST = withErrorReporting(POSTHandler);

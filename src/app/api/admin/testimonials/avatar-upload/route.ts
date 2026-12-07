@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { TESTIMONIAL_AVATARS_BUCKET } from "@/lib/constants/storage";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const SignUploadSchema = z.object({
   filename: z.string().min(1).max(200),
@@ -39,7 +40,7 @@ async function ensureBucket(): Promise<void> {
 }
 
 /** Step 1: hand back a signed upload URL so the image goes straight to storage. */
-export async function POST(request: NextRequest) {
+async function POSTHandler(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
   const auth = await requireAdmin(supabase);
   if (auth.error) return auth.error;
@@ -85,3 +86,5 @@ export async function POST(request: NextRequest) {
     publicUrl: publicUrlData.publicUrl,
   });
 }
+
+export const POST = withErrorReporting(POSTHandler);

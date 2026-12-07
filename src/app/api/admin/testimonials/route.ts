@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 async function requireAdmin(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>) {
   const { data: { user } } = await supabase.auth.getUser();
@@ -22,7 +23,7 @@ async function requireAdmin(supabase: Awaited<ReturnType<typeof createSupabaseSe
 // comes in rather than authoring content themselves, so there is no POST
 // here anymore. See src/app/api/student/testimonials/route.ts and
 // src/app/api/testimonials/submit/route.ts for the two submission paths.
-export async function GET() {
+async function GETHandler() {
   const supabase = await createSupabaseServerClient();
   const auth = await requireAdmin(supabase);
   if (auth.error) return auth.error;
@@ -41,3 +42,5 @@ export async function GET() {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ data });
 }
+
+export const GET = withErrorReporting(GETHandler);

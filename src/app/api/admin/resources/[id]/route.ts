@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const RESOURCES_BUCKET = "resources";
 
@@ -21,7 +22,7 @@ async function requireAdmin(supabase: Awaited<ReturnType<typeof createSupabaseSe
  * students get, so the preview is exactly what they will see rather than an
  * approximation.
  */
-export async function GET(
+async function GETHandler(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -57,7 +58,7 @@ export async function GET(
   return NextResponse.json({ url: signed.signedUrl, title: resource.title });
 }
 
-export async function DELETE(
+async function DELETEHandler(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -88,3 +89,6 @@ export async function DELETE(
 
   return new NextResponse(null, { status: 204 });
 }
+
+export const GET = withErrorReporting(GETHandler);
+export const DELETE = withErrorReporting(DELETEHandler);

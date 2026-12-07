@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const PatchCombinationSchema = z.object({
   draft_task_1: z.string().optional(),
@@ -11,7 +12,7 @@ const PatchCombinationSchema = z.object({
   word_count_3: z.number().int().min(0).optional(),
 });
 
-export async function PATCH(
+async function PATCHHandler(
   request: NextRequest,
   { params }: { params: Promise<{ submissionId: string }> }
 ) {
@@ -46,7 +47,7 @@ export async function PATCH(
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE(
+async function DELETEHandler(
   _req: Request,
   { params }: { params: Promise<{ submissionId: string }> }
 ) {
@@ -74,3 +75,6 @@ export async function DELETE(
 
   return NextResponse.json({ ok: true });
 }
+
+export const PATCH = withErrorReporting(PATCHHandler);
+export const DELETE = withErrorReporting(DELETEHandler);

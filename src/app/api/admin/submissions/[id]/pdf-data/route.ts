@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 /**
  * Raw evaluation data for one submission, in the exact shape the student-facing
@@ -12,7 +13,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
  * is lossy and one-way, so the PDF can't be rebuilt from it — the original row
  * has to be fetched.
  */
-export async function GET(
+async function GETHandler(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -126,3 +127,5 @@ function pickOne(value: unknown): Record<string, unknown> | null {
   if (Array.isArray(value)) return (value[0] as Record<string, unknown>) ?? null;
   return (value as Record<string, unknown>) ?? null;
 }
+
+export const GET = withErrorReporting(GETHandler);

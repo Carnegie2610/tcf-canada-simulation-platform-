@@ -1,4 +1,5 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { reportError } from "./reportError";
 
 export type PipelineExamType = "EE" | "EE_combination" | "EO";
 
@@ -29,4 +30,18 @@ export async function logPipelineError(input: LogPipelineErrorInput): Promise<vo
   } catch (err) {
     console.error("[logPipelineError] failed to persist log:", err);
   }
+
+  // Also file it in the error-ticket board, grouped by exam type + stage.
+  await reportError({
+    source: "pipeline",
+    route: `pipeline/${input.examType}/${input.stage}`,
+    message: input.errorMessage,
+    userId: input.userId,
+    context: {
+      exam_type: input.examType,
+      stage: input.stage,
+      provider: input.provider ?? null,
+      submission_id: input.submissionId,
+    },
+  });
 }

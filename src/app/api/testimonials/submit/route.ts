@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const RATE_LIMIT_MAX_PER_HOUR = 3;
 
@@ -26,7 +27,7 @@ function getClientIp(request: NextRequest): string {
  * constrained only by the Zod schema and the checks below (never trust status,
  * user_id, or submitter_ip from the request body — they're always set here).
  */
-export async function POST(request: NextRequest) {
+async function POSTHandler(request: NextRequest) {
   const body: unknown = await request.json();
   const parsed = PublicSubmitSchema.safeParse(body);
   if (!parsed.success) {
@@ -70,3 +71,5 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({ ok: true }, { status: 201 });
 }
+
+export const POST = withErrorReporting(POSTHandler);

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { withErrorReporting } from "@/lib/logging/withErrorReporting";
 
 const SubmitTestimonialSchema = z.object({
   name: z.string().min(2).max(255),
@@ -18,7 +19,7 @@ const SubmitTestimonialSchema = z.object({
  * there's nothing here a student could tamper with client-side to bypass
  * moderation.
  */
-export async function POST(request: NextRequest) {
+async function POSTHandler(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
@@ -40,3 +41,5 @@ export async function POST(request: NextRequest) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ data }, { status: 201 });
 }
+
+export const POST = withErrorReporting(POSTHandler);
