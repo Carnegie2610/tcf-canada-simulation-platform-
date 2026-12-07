@@ -195,7 +195,7 @@ export default function ConfidentialitePage() {
     <div className="mx-auto max-w-3xl px-4 py-20">
       <SectionLabel>Légal</SectionLabel>
 
-      <h1 className="mt-6 font-(family-name:--font-sora) text-4xl font-black tracking-tight text-[var(--slate-200)] sm:text-5xl">
+      <h1 className="mt-6 font-display text-4xl font-black tracking-tight text-[var(--slate-200)] sm:text-5xl">
         Politique de Confidentialité
       </h1>
 
@@ -208,7 +208,7 @@ export default function ConfidentialitePage() {
       <div className="mt-12 space-y-10">
         {sections.map((section) => (
           <section key={section.title}>
-            <h2 className="font-(family-name:--font-sora) text-xl font-bold text-[var(--slate-200)]">
+            <h2 className="font-display text-xl font-bold text-[var(--slate-200)]">
               {section.title}
             </h2>
             <div className="mt-3 text-sm leading-relaxed text-[var(--slate-400)]">

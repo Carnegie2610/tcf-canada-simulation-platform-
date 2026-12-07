@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useExamTimer } from "@/hooks/useExamTimer";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
+import { formatDurationFr } from "@/lib/student/oralTiming";
 
 interface OralTaskRecorderTask {
   question: string;
@@ -21,6 +22,9 @@ interface OralTaskRecorderProps {
    * straight into the review/playback screen instead of idle. */
   initialRecording?: { blob: Blob; mimeType: string } | null;
   disabled?: boolean;
+  /** When set, clicking "Commencer" first shows a pop-up announcing the
+   * preparation time; the prep countdown only starts once it is acknowledged. */
+  prepNotice?: { taskLabel: string } | null;
 }
 
 type Phase = "idle" | "prep" | "recording" | "review";
@@ -75,11 +79,78 @@ function RecordingCountdown({
   return <p className="font-mono text-4xl font-bold text-[var(--accent-red-text)]">{timeLeft}</p>;
 }
 
+function PrepNoticeModal({
+  taskLabel,
+  prepTimeSeconds,
+  speakingTimeSeconds,
+  onConfirm,
+  onCancel,
+}: {
+  taskLabel: string;
+  prepTimeSeconds: number;
+  speakingTimeSeconds: number;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onCancel();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm"
+      onClick={onCancel}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="prep-notice-title"
+        className="w-full max-w-md rounded-2xl border border-[var(--slate-700)] bg-[var(--slate-900)] p-6 text-center shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-[var(--accent-amber-text)]">
+          {taskLabel} — Temps de préparation
+        </p>
+        <h2 id="prep-notice-title" className="mt-3 font-display text-2xl font-bold text-[var(--slate-200)]">
+          Vous disposez de {formatDurationFr(prepTimeSeconds)} de préparation
+        </h2>
+        <p className="mt-3 text-sm leading-relaxed text-[var(--slate-400)]">
+          Le chronomètre de préparation démarre dès que vous cliquez sur « J&apos;ai compris ».
+          L&apos;enregistrement commencera ensuite automatiquement et vous aurez{" "}
+          {formatDurationFr(speakingTimeSeconds)} pour parler.
+        </p>
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-center">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-lg border border-[var(--slate-700)] bg-[var(--slate-800)] px-5 py-2.5 text-xs font-semibold text-[var(--slate-200)] hover:bg-[var(--slate-700)]"
+          >
+            Pas encore
+          </button>
+          <button
+            type="button"
+            autoFocus
+            onClick={onConfirm}
+            className="rounded-lg bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-2.5 text-xs font-semibold text-white shadow transition-opacity hover:opacity-90"
+          >
+            J&apos;ai compris, commencer
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function OralTaskRecorder({
   task,
   onRecordingComplete,
   initialRecording,
   disabled,
+  prepNotice,
 }: OralTaskRecorderProps) {
   const recorder = useAudioRecorder();
   // Real state (not a ref) so clicking "Commencer" re-renders immediately into the
@@ -87,6 +158,7 @@ export function OralTaskRecorder({
   // unrelated re-render happened to occur.
   const [manualPhase, setManualPhase] = useState<"idle" | "prep">("idle");
   const hasStartedRecordingRef = useRef(false);
+  const [isPrepNoticeOpen, setIsPrepNoticeOpen] = useState(false);
 
   // The blob actually shown for playback: either a take just finished this mount
   // (via the "recorder stopped" effect below) or one restored from a prior mount
@@ -108,10 +180,23 @@ export function OralTaskRecorder({
           ? "review"
           : manualPhase;
 
-  function handleStart() {
-    if (disabled) return;
+  function beginPrep() {
     hasStartedRecordingRef.current = false;
     setManualPhase("prep");
+  }
+
+  function handleStart() {
+    if (disabled) return;
+    if (prepNotice) {
+      setIsPrepNoticeOpen(true);
+      return;
+    }
+    beginPrep();
+  }
+
+  function handlePrepNoticeConfirm() {
+    setIsPrepNoticeOpen(false);
+    beginPrep();
   }
 
   function handlePrepComplete() {
@@ -216,9 +301,8 @@ export function OralTaskRecorder({
           {task.question}
         </p>
         <p className="text-xs text-[var(--slate-500)]">
-          {Math.round(task.prepTimeSeconds / 60) || Math.round(task.prepTimeSeconds)} min de
-          préparation, puis {Math.round(task.speakingTimeSeconds / 60) || task.speakingTimeSeconds}{" "}
-          min de parole.
+          {formatDurationFr(task.prepTimeSeconds)} de préparation, puis{" "}
+          {formatDurationFr(task.speakingTimeSeconds)} de parole.
         </p>
         <button
           type="button"
@@ -228,6 +312,15 @@ export function OralTaskRecorder({
         >
           Commencer cette tâche
         </button>
+        {isPrepNoticeOpen && prepNotice && (
+          <PrepNoticeModal
+            taskLabel={prepNotice.taskLabel}
+            prepTimeSeconds={task.prepTimeSeconds}
+            speakingTimeSeconds={task.speakingTimeSeconds}
+            onConfirm={handlePrepNoticeConfirm}
+            onCancel={() => setIsPrepNoticeOpen(false)}
+          />
+        )}
       </div>
     );
   }

@@ -87,7 +87,7 @@ export function TestimonialsSection({ testimonials }: { testimonials: Testimonia
       <div className="mx-auto max-w-7xl space-y-16">
         <div className="flex flex-wrap items-center justify-between gap-6">
           <div className="space-y-3">
-            <h2 className="font-(family-name:--font-sora) bg-gradient-to-r from-[var(--brand-red)] to-[var(--accent-orange-text)] bg-clip-text text-5xl font-black tracking-tight text-transparent sm:text-6xl">
+            <h2 className="font-display bg-gradient-to-r from-[var(--brand-red)] to-[var(--accent-orange-text)] bg-clip-text text-5xl font-black tracking-tight text-transparent sm:text-6xl">
               Témoignages
             </h2>
             <p className="max-w-xl text-base text-[var(--slate-400)]">

@@ -102,7 +102,7 @@ export function PricingCard({
         </div>
       )}
 
-      <h3 className="font-(family-name:--font-sora) text-lg font-bold text-[var(--slate-200)]">
+      <h3 className="font-display text-lg font-bold text-[var(--slate-200)]">
         {name}
       </h3>
 

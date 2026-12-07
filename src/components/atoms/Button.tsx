@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { type ButtonHTMLAttributes } from "react";
+import { Spinner } from "@/components/atoms/Loader";
 
 type Variant = "primary" | "secondary" | "ghost";
 type Size = "sm" | "md" | "lg";
@@ -8,6 +9,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   size?: Size;
   loading?: boolean;
+  /** Text shown while loading. Defaults to the button's own label. */
+  loadingText?: string;
   href?: string;
 }
 
@@ -30,6 +33,7 @@ export function Button({
   variant = "primary",
   size = "md",
   loading = false,
+  loadingText,
   href,
   className = "",
   children,
@@ -40,11 +44,8 @@ export function Button({
 
   const content = loading ? (
     <span className="flex items-center gap-2">
-      <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-      </svg>
-      Connexion en cours...
+      <Spinner size="sm" />
+      {loadingText ?? children}
     </span>
   ) : (
     children
@@ -59,7 +60,7 @@ export function Button({
   }
 
   return (
-    <button className={classes} disabled={disabled || loading} {...props}>
+    <button className={classes} disabled={disabled || loading} aria-busy={loading} {...props}>
       {content}
     </button>
   );

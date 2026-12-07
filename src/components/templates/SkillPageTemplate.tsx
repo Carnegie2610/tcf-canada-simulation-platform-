@@ -40,7 +40,7 @@ export function SkillPageTemplate({
     <div className="mx-auto max-w-3xl px-4 py-20">
       <SectionLabel>Épreuve TEF / TCF Canada</SectionLabel>
 
-      <h1 className="mt-6 font-(family-name:--font-sora) text-4xl font-black tracking-tight text-[var(--slate-200)] sm:text-5xl">
+      <h1 className="mt-6 font-display text-4xl font-black tracking-tight text-[var(--slate-200)] sm:text-5xl">
         {emoji} {title}
       </h1>
 
@@ -57,13 +57,13 @@ export function SkillPageTemplate({
         </div>
       </div>
 
-      <h2 className="mt-14 font-(family-name:--font-sora) text-2xl font-bold text-[var(--slate-200)]">
+      <h2 className="mt-14 font-display text-2xl font-bold text-[var(--slate-200)]">
         Structure de l&apos;épreuve
       </h2>
       <div className="mt-6 space-y-4">
         {format.map((item) => (
           <div key={item.title} className="rounded-2xl bg-[var(--slate-900)] p-6">
-            <h3 className="font-(family-name:--font-sora) text-lg font-bold text-[var(--slate-200)]">
+            <h3 className="font-display text-lg font-bold text-[var(--slate-200)]">
               {item.title}
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-[var(--slate-400)]">{item.description}</p>
@@ -71,7 +71,7 @@ export function SkillPageTemplate({
         ))}
       </div>
 
-      <h2 className="mt-14 font-(family-name:--font-sora) text-2xl font-bold text-[var(--slate-200)]">
+      <h2 className="mt-14 font-display text-2xl font-bold text-[var(--slate-200)]">
         Conseils pratiques
       </h2>
       <ul className="mt-6 space-y-3">

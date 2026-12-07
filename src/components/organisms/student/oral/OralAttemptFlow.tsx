@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useExamTimer } from "@/hooks/useExamTimer";
 import { OralTaskRecorder } from "@/components/organisms/student/oral/OralTaskRecorder";
+import { Loader } from "@/components/atoms/Loader";
+import { shouldShowPrepNotice } from "@/lib/student/oralTiming";
 import type { OralTask, OralTasks } from "@/lib/admin/types";
 import { capture } from "@/lib/posthog";
 
@@ -182,6 +184,11 @@ export function OralAttemptFlow({
             handleRecordingComplete(currentTaskMeta.number, blob, mimeType)
           }
           initialRecording={recordings[currentTaskMeta.number] ?? null}
+          prepNotice={
+            shouldShowPrepNotice(currentTaskMeta.number, currentTask.prepTimeSeconds)
+              ? { taskLabel: currentTaskMeta.label }
+              : null
+          }
         />
       )}
 
@@ -202,9 +209,12 @@ export function OralAttemptFlow({
       )}
 
       {phase === "submitting" && (
-        <div className="flex flex-col items-center gap-3 rounded-xl border-2 border-[var(--slate-700)] bg-[var(--slate-900)]/40 p-6 text-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--slate-700)] border-t-blue-500" />
-          <p className="text-sm text-[var(--slate-200)]">Envoi et finalisation de votre examen…</p>
+        <div className="rounded-xl border-2 border-[var(--slate-700)] bg-[var(--slate-900)]/40 p-6">
+          <Loader
+            variant="inline"
+            label="Envoi et finalisation de votre examen…"
+            hint="Ne fermez pas cette page, cela peut prendre quelques secondes."
+          />
         </div>
       )}
 

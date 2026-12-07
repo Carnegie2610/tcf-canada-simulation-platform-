@@ -13,7 +13,7 @@ interface FooterColumnProps {
 export function FooterColumn({ title, links }: FooterColumnProps) {
   return (
     <div className="space-y-4">
-      <h4 className="font-(family-name:--font-sora) text-sm font-bold uppercase tracking-widest text-[var(--slate-400)]">
+      <h4 className="font-display text-sm font-bold uppercase tracking-widest text-[var(--slate-400)]">
         {title}
       </h4>
       <ul className="space-y-2.5">

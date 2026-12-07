@@ -10,7 +10,7 @@ export function HeroSection() {
         <div className="text-center lg:text-left">
           <SectionLabel>Préparation TEF / TCF Canada</SectionLabel>
 
-          <h1 className="mt-6 font-(family-name:--font-sora) text-4xl font-black tracking-tight text-[var(--slate-200)] sm:text-5xl lg:text-6xl">
+          <h1 className="mt-6 font-display text-4xl font-black tracking-tight text-[var(--slate-200)] sm:text-5xl lg:text-6xl">
             Réussissez votre examen de français.{" "}
             <span className="bg-gradient-to-r from-[var(--brand-red)] to-[var(--accent-orange-text)] bg-clip-text text-transparent">
               Immigrez au Canada.

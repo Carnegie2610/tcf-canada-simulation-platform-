@@ -1,9 +1,12 @@
-const WHATSAPP_NUMBER = "650241086";
+// wa.me only accepts the full international number (country code, no "+",
+// no spaces). Without the 237 prefix WhatsApp cannot resolve the chat.
+export const WHATSAPP_NUMBER = "237650241086";
+export const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}`;
 
 export function WhatsAppButton() {
   return (
     <a
-      href={`https://wa.me/${WHATSAPP_NUMBER}`}
+      href={WHATSAPP_URL}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Contactez-nous sur WhatsApp"

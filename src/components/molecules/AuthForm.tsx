@@ -89,7 +89,7 @@ export function AuthForm({ onSubmit, loading, error, onForgotPassword }: AuthFor
                 {forgotError}
               </div>
             )}
-            <Button type="submit" loading={forgotLoading} disabled={forgotLoading} className="w-full justify-center">
+            <Button type="submit" loading={forgotLoading} loadingText="Envoi en cours…" disabled={forgotLoading} className="w-full justify-center">
               Envoyer le lien
             </Button>
           </form>
@@ -181,6 +181,7 @@ export function AuthForm({ onSubmit, loading, error, onForgotPassword }: AuthFor
       <Button
         type="submit"
         loading={loading}
+        loadingText="Connexion en cours…"
         disabled={loading}
         className="w-full justify-center bg-[var(--blue-600)] hover:bg-[var(--blue-500)] shadow-blue-900/30"
       >
