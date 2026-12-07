@@ -40,6 +40,12 @@ export default async function AdminLayout({
     .select("id", { count: "exact", head: true })
     .eq("status", "pending");
 
+  // Fails soft (count = null → 0) until the error_tickets migration is applied.
+  const { count: openErrorTicketCount } = await supabase
+    .from("error_tickets")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "open");
+
   return (
     <AdminPageTemplate
       currentUserName={profile.full_name ?? user.email ?? "Admin"}
@@ -47,6 +53,7 @@ export default async function AdminLayout({
       openTicketCount={openTicketCount ?? 0}
       pendingSignupCount={pendingSignupCount ?? 0}
       pendingTestimonialCount={pendingTestimonialCount ?? 0}
+      openErrorTicketCount={openErrorTicketCount ?? 0}
     >
       {children}
     </AdminPageTemplate>

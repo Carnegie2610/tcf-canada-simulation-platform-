@@ -8,6 +8,7 @@ interface AdminPageTemplateProps {
   openTicketCount?: number;
   pendingSignupCount?: number;
   pendingTestimonialCount?: number;
+  openErrorTicketCount?: number;
 }
 
 export function AdminPageTemplate({
@@ -17,6 +18,7 @@ export function AdminPageTemplate({
   openTicketCount = 0,
   pendingSignupCount = 0,
   pendingTestimonialCount = 0,
+  openErrorTicketCount = 0,
 }: AdminPageTemplateProps) {
   return (
     <AdminShell
@@ -25,6 +27,7 @@ export function AdminPageTemplate({
       openTicketCount={openTicketCount}
       pendingSignupCount={pendingSignupCount}
       pendingTestimonialCount={pendingTestimonialCount}
+      openErrorTicketCount={openErrorTicketCount}
     >
       {children}
     </AdminShell>

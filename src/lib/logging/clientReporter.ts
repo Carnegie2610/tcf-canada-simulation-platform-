@@ -1,4 +1,5 @@
-import { ERROR_LIMITS, type ClientErrorReport } from "./errorTickets";
+import { ERROR_LIMITS } from "./errorLimits";
+import type { ClientErrorReport } from "./errorTickets";
 
 // Browser-side half of error reporting. Safe to import from client components.
 

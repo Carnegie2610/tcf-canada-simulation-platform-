@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ERROR_LIMITS } from "./errorLimits";
 
 // Shared, isomorphic definitions for the error-ticket system (no server or
 // browser APIs here, so both the admin UI and the API routes can import it).
@@ -31,16 +32,7 @@ export type JsonValue =
   | JsonValue[]
   | { [key: string]: JsonValue };
 
-// Field limits — mirrored by the left(...) truncation in report_error().
-export const ERROR_LIMITS = {
-  message: 2000,
-  stack: 8000,
-  route: 500,
-  digest: 100,
-  userAgent: 300,
-  /** Raw body size accepted by POST /api/errors/report. */
-  bodyBytes: 16_000,
-} as const;
+export { ERROR_LIMITS };
 
 /** Payload the browser sends to POST /api/errors/report. */
 export const ClientErrorReportSchema = z.object({
