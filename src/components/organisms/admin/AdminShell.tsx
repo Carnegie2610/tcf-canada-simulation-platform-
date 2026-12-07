@@ -42,6 +42,7 @@ const navItems = [
   { label: "Tickets d'erreurs", href: "/admin/pipeline-logs", icon: "🐞", superAdminOnly: false },
   { label: "Tickets Support", href: "/admin/tickets", icon: "🎫", superAdminOnly: false },
   { label: "Suggestions", href: "/admin/suggestions", icon: "💡", superAdminOnly: false },
+  { label: "Assistant (chatbot)", href: "/admin/chatbot", icon: "🤖", superAdminOnly: false },
   { label: "Prompts IA", href: "/admin/prompts", icon: "⌘", superAdminOnly: true },
   { label: "Mes Commissions", href: "/admin/commissions", icon: "💸", superAdminOnly: true },
 ];

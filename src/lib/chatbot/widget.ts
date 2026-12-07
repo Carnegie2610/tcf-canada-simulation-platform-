@@ -51,6 +51,32 @@ export function parseStoredConversation(raw: string | null): UiMessage[] {
   }
 }
 
+const ChatResponseSchema = z.object({
+  answer: z.string().min(1).max(4000),
+  outcome: z.enum(["answered", "off_topic", "no_match", "error"]),
+  suggestWhatsapp: z.boolean(),
+  suggestedLink: z.object({ href: z.enum(CHATBOT_LINK_PATHS), label: z.string().max(100) }).nullable(),
+  questionId: z.string().uuid().nullable(),
+  feedbackToken: z.string().max(64).nullable(),
+});
+
+/** Turns a POST /api/chatbot response into a message; null if it's not a valid answer. */
+export function toAssistantMessage(body: unknown, id: string): UiMessage | null {
+  const parsed = ChatResponseSchema.safeParse(body);
+  if (!parsed.success) return null;
+  const data = parsed.data;
+  return {
+    id,
+    role: "assistant",
+    content: data.answer,
+    questionId: data.questionId,
+    feedbackToken: data.feedbackToken,
+    feedback: null,
+    suggestWhatsapp: data.suggestWhatsapp,
+    suggestedLink: data.suggestedLink,
+  };
+}
+
 /** The last turns sent as context with a new question (server re-validates). */
 export function buildRequestHistory(messages: UiMessage[]): ChatHistoryTurn[] {
   return messages

@@ -25,6 +25,11 @@ const HOW_TO_SUBSCRIBE =
   "(un message WhatsApp pré-rempli s'ouvre vers un conseiller), ou faites une demande sur la page « Inscription ». " +
   "Un conseiller confirme ensuite l'activation et les modalités de paiement.";
 
+const HOW_TO_SUBSCRIBE_UNLISTED =
+  "Ce forfait n'est pas affiché dans la section « Tarifs » : pour le choisir, faites une demande sur la page " +
+  "« Inscription » (liste « Expression Orale ») ou contactez un conseiller sur WhatsApp. " +
+  "Un conseiller confirme ensuite l'activation et les modalités de paiement.";
+
 type PlanFamily = "ee" | "eo" | "mix";
 
 const FAMILY_LABEL: Record<PlanFamily, string> = {
@@ -73,12 +78,10 @@ function planDocument({ key, meta, family }: PlanEntry): SeedDocument {
     lines.push(`Présentation : ${tier.description}`);
     lines.push(`Contenu annoncé :\n${bulletList(tier.features.map(cleanFeature))}`);
     if (tier.badge) lines.push(`Mise en avant : ${cleanFeature(tier.badge.replace(/^🔥\s*/, ""))}.`);
-  } else if (family === "eo") {
-    lines.push(
-      "Ce forfait oral n'est pas affiché dans la section Tarifs : il se choisit sur la page Inscription ou auprès d'un conseiller."
-    );
+    lines.push(HOW_TO_SUBSCRIBE);
+  } else {
+    lines.push(HOW_TO_SUBSCRIBE_UNLISTED);
   }
-  lines.push(HOW_TO_SUBSCRIBE);
   return {
     seedKey: `plan:${key}`,
     title: `${meta.label} — ${formatAmount(meta.price)} FCFA`,
@@ -88,16 +91,16 @@ function planDocument({ key, meta, family }: PlanEntry): SeedDocument {
 }
 
 function familyOverview(family: PlanFamily, plans: PlanEntry[], intro: string): SeedDocument {
-  const rows = plans
-    .filter((p) => p.family === family)
-    .map(
-      (p) =>
-        `- ${p.meta.label} : ${formatAmount(p.meta.price)} FCFA, ${formatDays(p.meta.days)}, ${quotaSentence(p.meta)}`
-    );
+  const familyPlans = plans.filter((p) => p.family === family);
+  const rows = familyPlans.map(
+    (p) =>
+      `- ${p.meta.label} : ${formatAmount(p.meta.price)} FCFA, ${formatDays(p.meta.days)}, ${quotaSentence(p.meta)}`
+  );
+  const listed = familyPlans.every((p) => publicTierFor(p.meta.label) !== undefined);
   return {
     seedKey: `pricing-overview:${family}`,
     title: `Comparatif des forfaits ${FAMILY_LABEL[family]}`,
-    content: `${intro}\n${rows.join("\n")}\n${HOW_TO_SUBSCRIBE}`,
+    content: `${intro}\n${rows.join("\n")}\n${listed ? HOW_TO_SUBSCRIBE : HOW_TO_SUBSCRIBE_UNLISTED}`,
     source: "pricing",
   };
 }
@@ -110,7 +113,7 @@ function choosingGuide(plans: PlanEntry[]): SeedDocument {
     "- Vous préparez seulement l'expression écrite : forfaits Expression Écrite.",
     "- Vous préparez seulement l'expression orale : forfaits Expression Orale.",
     "- Vous préparez l'écrit et l'oral : forfaits Mix (« Pack Révision »), qui combinent les deux.",
-    "- Plus le forfait est élevé, plus il contient de simulations corrigées et/ou une durée d'accès plus longue.",
+    "- Comparez le nombre de simulations corrigées, la durée d'accès et le contenu annoncé de chaque forfait (le prix ne suit pas toujours le nombre de simulations : certains forfaits incluent aussi un accompagnement).",
     "- Pour un accompagnement humain : coaching individuel (1 à 1) avec un formateur, ou formation en présentiel (« Formation chez nous »).",
   ];
   for (const family of ["ee", "eo", "mix"] as const) {

@@ -15,7 +15,9 @@ export type ChatRateLimitResult = { allowed: true } | { allowed: false; scope: "
  * The real cost guard is the small per-request token budget (see config.ts);
  * move to a shared store (Postgres counter / Upstash) if abuse shows up.
  */
-export function createChatRateLimiter(limits: typeof CHATBOT_RATE_LIMITS = CHATBOT_RATE_LIMITS) {
+export type ChatRateLimits = { [K in keyof typeof CHATBOT_RATE_LIMITS]: number };
+
+export function createChatRateLimiter(limits: ChatRateLimits = CHATBOT_RATE_LIMITS) {
   const ipMinute = createRateLimiter({ limit: limits.perIpPerMinute, windowMs: MINUTE });
   const ipDay = createRateLimiter({ limit: limits.perIpPerDay, windowMs: DAY });
   const userMinute = createRateLimiter({ limit: limits.perUserPerMinute, windowMs: MINUTE });

@@ -1,4 +1,5 @@
 import { StudentTopHeader } from "@/components/molecules/student/StudentTopHeader";
+import { ChatbotLauncher } from "@/components/organisms/chatbot/ChatbotLauncher";
 import type { StudentNotification } from "@/lib/student/notifications";
 
 interface StudentPageTemplateProps {
@@ -40,6 +41,8 @@ export function StudentPageTemplate({
         expiresAt={expiresAt}
       />
       <main className="pt-14">{children}</main>
+      {/* Hidden automatically on timed exam pages (see isChatbotHiddenOnPath). */}
+      <ChatbotLauncher placement="corner" />
     </div>
   );
 }

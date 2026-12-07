@@ -17,11 +17,17 @@ export function buildFaqDocuments(): SeedDocument[] {
   }));
 }
 
+/** "d'expression écrite" / "de compréhension orale" — French elision before a vowel. */
+function deSkill(title: string): string {
+  const lower = title.toLowerCase();
+  return /^[aeiouyéèêh]/.test(lower) ? `d'${lower}` : `de ${lower}`;
+}
+
 export function buildExamDocuments(): SeedDocument[] {
   return Object.values(SKILL_GUIDES).flatMap((guide) => [
     {
       seedKey: `exam:${guide.slug}:format`,
-      title: `Épreuve de ${guide.title.toLowerCase()} (TEF/TCF Canada) — format`,
+      title: `Épreuve ${deSkill(guide.title)} (TEF/TCF Canada) — format`,
       content: [
         `${guide.title} : ${guide.intro}`,
         `Durée indicative : ${guide.durationLabel}. Format : ${guide.taskCountLabel}.`,
@@ -32,8 +38,8 @@ export function buildExamDocuments(): SeedDocument[] {
     },
     {
       seedKey: `exam:${guide.slug}:conseils`,
-      title: `Conseils pour réussir l'épreuve de ${guide.title.toLowerCase()}`,
-      content: `Conseils pour l'épreuve de ${guide.title.toLowerCase()} :\n${bulletList(guide.tips)}`,
+      title: `Conseils pour réussir l'épreuve ${deSkill(guide.title)}`,
+      content: `Conseils pour l'épreuve ${deSkill(guide.title)} :\n${bulletList(guide.tips)}`,
       source: "exam" as const,
     },
   ]);
