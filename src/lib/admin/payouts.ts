@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getPlanMeta } from "@/lib/plans";
 import { PAYOUT_METHODS, type PayoutMethod } from "@/lib/constants/payouts";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 /** The payment columns needed to work out what is still owed. */
 export interface PayoutPaymentRow {
@@ -178,6 +179,7 @@ export function describeOutstandingPeriod(
 ): string {
   if (paymentCount === 0 || !oldestUnsettledAt) return "Aucune inscription en attente de règlement";
   const date = new Date(oldestUnsettledAt).toLocaleDateString("fr-FR", {
+    timeZone: APP_TIME_ZONE,
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 export interface AiResult {
   text: string;
   provider: string;
@@ -152,6 +154,18 @@ type OpenAiTranscriptionResponse = {
   text: string;
 };
 
+const OpenAiErrorSchema = z.object({ error: z.object({ message: z.string() }) });
+
+/** OpenAI's own explanation of a rejected request, shortened; null if unreadable. */
+function openAiErrorReason(body: string): string | null {
+  try {
+    const parsed = OpenAiErrorSchema.safeParse(JSON.parse(body));
+    return parsed.success ? parsed.data.error.message.slice(0, 300) : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Speech-to-text via OpenAI's gpt-4o-mini-transcribe model. Unlike callAI's text-only
  * providers above, transcription is OpenAI-only (no multi-provider fallback chain exists
@@ -182,7 +196,9 @@ export async function callTranscription(
   if (!res.ok) {
     const errBody = await res.text().catch(() => "");
     console.error(`[callTranscription] HTTP ${res.status}:`, errBody);
-    throw new Error(`transcription_request_failed:${res.status}`);
+    // Only a 400 describes the audio itself; a 401 message can echo part of the key.
+    const reason = res.status === 400 ? openAiErrorReason(errBody) : null;
+    throw new Error(`transcription_request_failed:${res.status}${reason ? `: ${reason}` : ""}`);
   }
 
   const data = (await res.json()) as OpenAiTranscriptionResponse;

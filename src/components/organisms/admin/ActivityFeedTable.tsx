@@ -4,19 +4,18 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ActivityFeedRow, DashboardFilter } from "@/lib/admin/types";
 import { getPlanMeta } from "@/lib/plans";
+import { APP_TIME_ZONE, dayKey } from "@/lib/dates";
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
   const now = new Date();
-  const todayStr = now.toDateString();
-  const yesterdayD = new Date(now);
-  yesterdayD.setDate(now.getDate() - 1);
+  const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
-  if (d.toDateString() === todayStr) {
-    return d.toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" });
+  if (dayKey(d) === dayKey(now)) {
+    return d.toLocaleTimeString("fr-CA", { timeZone: APP_TIME_ZONE, hour: "2-digit", minute: "2-digit" });
   }
-  if (d.toDateString() === yesterdayD.toDateString()) return "Hier";
-  return d.toLocaleDateString("fr-CA");
+  if (dayKey(d) === dayKey(yesterday)) return "Hier";
+  return d.toLocaleDateString("fr-CA", { timeZone: APP_TIME_ZONE });
 }
 
 interface ActivityFeedTableProps {
@@ -85,7 +84,7 @@ export function ActivityFeedTable({ rows, total, currentPage, filter, date }: Ac
                     {formatDate(row.createdAt)}
                   </td>
                   <td className="px-4 py-3 text-sm text-[var(--slate-400)]">
-                    {new Date(row.expiresAt).toLocaleDateString("fr-CA")}
+                    {new Date(row.expiresAt).toLocaleDateString("fr-CA", { timeZone: APP_TIME_ZONE })}
                   </td>
                   <td className="px-4 py-3">
                     <Link

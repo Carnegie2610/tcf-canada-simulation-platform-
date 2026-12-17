@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { UserForm } from "@/components/molecules/admin/UserForm";
 import { getPlanMeta } from "@/lib/plans";
 import { Loader } from "@/components/atoms/Loader";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface SignupRequest {
   id: string;
@@ -148,7 +149,7 @@ export default function SignupRequestsPage() {
                       {r.full_name}
                     </p>
                     <p className="text-[11px] text-[var(--slate-500)]">
-                      Reçue le {new Date(r.created_at).toLocaleString("fr-FR")}
+                      Reçue le {new Date(r.created_at).toLocaleString("fr-FR", { timeZone: APP_TIME_ZONE })}
                     </p>
                   </div>
                   <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${STATUS_STYLE[r.status]}`}>

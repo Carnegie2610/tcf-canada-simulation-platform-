@@ -55,7 +55,7 @@ async function uploadOneTask(
   const supabase = createSupabaseBrowserClient();
   const { error: uploadError } = await supabase.storage
     .from(ORAL_RECORDINGS_BUCKET)
-    .uploadToSignedUrl(path, token, blob, { contentType: mimeType });
+    .uploadToSignedUrl(path, token, blob, { contentType: mimeType, upsert: true });
 
   if (uploadError) throw new Error("upload_failed");
 

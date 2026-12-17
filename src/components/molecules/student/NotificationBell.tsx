@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { StudentNotification } from "@/lib/student/notifications";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface NotificationBellProps {
   initialItems: StudentNotification[];
@@ -17,7 +18,7 @@ function timeAgo(iso: string): string {
   if (hours < 24) return `il y a ${hours} h`;
   const days = Math.floor(hours / 24);
   if (days < 30) return `il y a ${days} j`;
-  return new Date(iso).toLocaleDateString("fr-FR");
+  return new Date(iso).toLocaleDateString("fr-FR", { timeZone: APP_TIME_ZONE });
 }
 
 export function NotificationBell({ initialItems, initialUnread }: NotificationBellProps) {
@@ -165,6 +166,7 @@ export function NotificationBell({ initialItems, initialUnread }: NotificationBe
                   </h2>
                   <p className="mt-0.5 text-[11px] text-[var(--slate-500)]">
                     {new Date(reading.createdAt).toLocaleString("fr-FR", {
+                      timeZone: APP_TIME_ZONE,
                       day: "numeric",
                       month: "long",
                       year: "numeric",

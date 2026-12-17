@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AdminTableCell } from "@/components/atoms/AdminTableCell";
 import type { AdminProfile } from "@/lib/admin/types";
 import { getPlanMeta } from "@/lib/plans";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface StudentResultRowProps {
   profile: AdminProfile;
@@ -58,7 +59,7 @@ export function StudentResultRow({ profile }: StudentResultRowProps) {
           className={`text-xs ${isExpired ? "text-red-400" : "text-[var(--slate-400)]"}`}
         >
           {profile.expires_at
-            ? new Date(profile.expires_at).toLocaleDateString("fr-CA")
+            ? new Date(profile.expires_at).toLocaleDateString("fr-CA", { timeZone: APP_TIME_ZONE })
             : "—"}
         </span>
       </AdminTableCell>

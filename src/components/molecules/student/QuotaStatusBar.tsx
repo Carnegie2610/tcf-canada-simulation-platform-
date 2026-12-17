@@ -1,3 +1,5 @@
+import { APP_TIME_ZONE } from "@/lib/dates";
+
 interface QuotaStatusBarProps {
   used: number;
   total: number;
@@ -9,6 +11,7 @@ export function QuotaStatusBar({ used, total, expiresAt }: QuotaStatusBarProps) 
   const isNearLimit = pct >= 80;
 
   const expiryDate = new Date(expiresAt).toLocaleDateString("fr-CA", {
+    timeZone: APP_TIME_ZONE,
     year: "numeric",
     month: "long",
     day: "numeric",

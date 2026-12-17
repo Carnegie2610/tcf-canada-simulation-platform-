@@ -2,6 +2,7 @@ import { AiCorrectionTrigger } from "@/components/molecules/student/AiCorrection
 import { LibraryCanvas } from "@/components/organisms/student/LibraryCanvas";
 import { cefrColorClass } from "@/lib/admin/cefr";
 import type { SubmissionWithEvaluation } from "@/lib/admin/types";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface SubmissionDetailViewProps {
   submission: SubmissionWithEvaluation;
@@ -11,6 +12,7 @@ export function SubmissionDetailView({ submission }: SubmissionDetailViewProps) 
   const { evaluation } = submission;
 
   const date = new Date(submission.created_at).toLocaleDateString("fr-CA", {
+    timeZone: APP_TIME_ZONE,
     weekday: "long",
     year: "numeric",
     month: "long",

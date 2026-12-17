@@ -1,5 +1,6 @@
 import { Document, Page, Text, View, StyleSheet, Image } from "@react-pdf/renderer";
 import type { CombinationTaskEval } from "@/lib/schemas";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 export interface CombinationPdfDocumentProps {
   combinationTitle: string;
@@ -585,6 +586,7 @@ function CoverPage({
   studentName,
 }: CombinationPdfDocumentProps) {
   const evalDate = new Date(createdAt).toLocaleDateString("fr-FR", {
+    timeZone: APP_TIME_ZONE,
     day: "numeric",
     month: "long",
     year: "numeric",

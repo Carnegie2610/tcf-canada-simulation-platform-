@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { OralCombination } from "@/lib/admin/types";
 import type { OralSubmission } from "@/lib/student/queries";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface CompletedOralCombinationCardProps {
   combination: OralCombination;
@@ -33,6 +34,7 @@ export function CompletedOralCombinationCard({
 }: CompletedOralCombinationCardProps) {
   const completedAt = submission.completed_at
     ? new Date(submission.completed_at).toLocaleDateString("fr-FR", {
+        timeZone: APP_TIME_ZONE,
         day: "numeric",
         month: "long",
         year: "numeric",

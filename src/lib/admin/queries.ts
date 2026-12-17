@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { computeStudentAnalytics, computeActivityDays } from "./analytics";
+import { EmailAlreadyRegisteredError } from "./errors";
 import { getPlanMeta } from "@/lib/plans";
 import type {
   ActivityFeedRow,
@@ -434,6 +435,7 @@ export async function createUser(
       email_confirm: true,
     });
 
+  if (authError?.code === "email_exists") throw new EmailAlreadyRegisteredError();
   if (authError || !authData.user) {
     throw new Error(authError?.message ?? "Failed to create auth user");
   }

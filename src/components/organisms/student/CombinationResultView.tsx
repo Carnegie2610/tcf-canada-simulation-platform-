@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import type { CombinationTaskEval } from "@/lib/schemas";
 import type { Combination } from "@/lib/admin/types";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface CombinationResultViewProps {
   combinationTitle: string;
@@ -429,6 +430,7 @@ export function CombinationResultView({
 
   const cefrClass = CEFR_COLOR[cefrLevel] ?? "bg-[var(--slate-800)] text-[var(--slate-200)] border-[var(--slate-700)]";
   const evalDate = new Date(createdAt).toLocaleDateString("fr-FR", {
+    timeZone: APP_TIME_ZONE,
     day: "numeric",
     month: "long",
     year: "numeric",

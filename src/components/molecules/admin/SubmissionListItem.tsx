@@ -1,5 +1,6 @@
 import { CefrBadge } from "@/components/atoms/CefrBadge";
 import type { SubmissionWithEvaluation } from "@/lib/admin/types";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface SubmissionListItemProps {
   submission: SubmissionWithEvaluation;
@@ -22,6 +23,7 @@ export function SubmissionListItem({ submission, onOpen }: SubmissionListItemPro
           </span>
           <span className="text-xs text-[var(--slate-500)]">
             {new Date(submission.created_at).toLocaleDateString("fr-CA", {
+              timeZone: APP_TIME_ZONE,
               year: "numeric",
               month: "short",
               day: "numeric",

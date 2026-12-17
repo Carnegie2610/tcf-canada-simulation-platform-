@@ -1,5 +1,6 @@
 import { Document, Page, Text, View, StyleSheet, Image } from "@react-pdf/renderer";
 import type { OralTaskEval } from "@/lib/schemas";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 export interface OralPdfDocumentProps {
   oralCombinationTitle: string;
@@ -524,6 +525,7 @@ function CoverPage({
   studentName,
 }: OralPdfDocumentProps) {
   const evalDate = new Date(createdAt).toLocaleDateString("fr-FR", {
+    timeZone: APP_TIME_ZONE,
     day: "numeric",
     month: "long",
     year: "numeric",

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 export interface MyTicketMessage {
   id: string;
@@ -38,6 +39,7 @@ const STATUS_CLASS: Record<MyTicket["status"], string> = {
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("fr-FR", {
+    timeZone: APP_TIME_ZONE,
     day: "numeric",
     month: "long",
     year: "numeric",

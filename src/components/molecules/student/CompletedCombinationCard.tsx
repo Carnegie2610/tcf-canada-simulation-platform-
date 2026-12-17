@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Combination, CombinationSubmission } from "@/lib/admin/types";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface CompletedCombinationCardProps {
   combination: Combination;
@@ -49,6 +50,7 @@ export function CompletedCombinationCard({
 
   const completedAt = submission.completed_at
     ? new Date(submission.completed_at).toLocaleDateString("fr-FR", {
+        timeZone: APP_TIME_ZONE,
         day: "numeric",
         month: "long",
         year: "numeric",

@@ -18,6 +18,7 @@ import "react-day-picker/src/style.css";
 
 import { EE_SECONDARY_RATE, EO_SECONDARY_RATE } from "@/lib/admin/commissions";
 import { Spinner } from "@/components/atoms/Loader";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface LedgerRow {
   id: string;
@@ -632,6 +633,7 @@ export function CommissionsPage({ initialData, payoutPanel }: CommissionsPagePro
                       </td>
                       <td className="px-5 py-3 text-xs text-[var(--slate-400)]">
                         {new Date(row.created_at).toLocaleString("fr-FR", {
+                          timeZone: APP_TIME_ZONE,
                           day: "2-digit",
                           month: "2-digit",
                           year: "numeric",

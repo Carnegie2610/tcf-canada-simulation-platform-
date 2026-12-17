@@ -8,6 +8,7 @@ import { ConfirmDeleteModal } from "@/components/molecules/admin/ConfirmDeleteMo
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { AdminProfile, UserRole } from "@/lib/admin/types";
 import { getPlanMeta } from "@/lib/plans";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface UserManagementTableProps {
   users: AdminProfile[];
@@ -168,9 +169,9 @@ export function UserManagementTable({
                   <AdminTableCell>
                     <span
                       className="text-xs text-[var(--slate-400)]"
-                      title={new Date(u.created_at).toLocaleString("fr-FR")}
+                      title={new Date(u.created_at).toLocaleString("fr-FR", { timeZone: APP_TIME_ZONE })}
                     >
-                      {new Date(u.created_at).toLocaleDateString("fr-CA")}
+                      {new Date(u.created_at).toLocaleDateString("fr-CA", { timeZone: APP_TIME_ZONE })}
                     </span>
                   </AdminTableCell>
                   <AdminTableCell>
@@ -184,7 +185,7 @@ export function UserManagementTable({
                             : "text-[var(--slate-400)]"
                         }`}
                       >
-                        {new Date(u.expires_at).toLocaleDateString("fr-CA")}
+                        {new Date(u.expires_at).toLocaleDateString("fr-CA", { timeZone: APP_TIME_ZONE })}
                       </span>
                     )}
                   </AdminTableCell>

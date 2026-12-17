@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Loader } from "@/components/atoms/Loader";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface Announcement {
   id: string;
@@ -271,7 +272,7 @@ export default function AnnouncementsPage() {
                     {a.body}
                   </p>
                   <p className="mt-2 text-[11px] text-[var(--slate-500)]">
-                    Publiée le {new Date(a.created_at).toLocaleString("fr-FR")}
+                    Publiée le {new Date(a.created_at).toLocaleString("fr-FR", { timeZone: APP_TIME_ZONE })}
                   </p>
                 </div>
                 <button

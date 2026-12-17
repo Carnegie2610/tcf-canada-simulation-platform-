@@ -1,6 +1,7 @@
 import { PaginationBar } from "@/components/atoms/PaginationBar";
 import { PAYOUT_HISTORY_PAGE_SIZE, PAYOUT_METHOD_LABELS } from "@/lib/constants/payouts";
 import { formatFcfa, type PayoutHistoryRow } from "@/lib/admin/payouts";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface PayoutHistoryTableProps {
   rows: PayoutHistoryRow[];
@@ -14,6 +15,7 @@ const th =
 
 function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("fr-FR", {
+    timeZone: APP_TIME_ZONE,
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

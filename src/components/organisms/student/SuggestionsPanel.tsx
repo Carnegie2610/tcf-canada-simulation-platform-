@@ -12,6 +12,7 @@ import {
   type StudentSuggestion,
   type SuggestionCategory,
 } from "@/lib/suggestions";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface SuggestionsPanelProps {
   initialSuggestions: StudentSuggestion[];
@@ -194,7 +195,7 @@ export function SuggestionsPanel({ initialSuggestions, initialRemaining }: Sugge
                   </span>
                   {s.rating !== null && <StarRating value={s.rating} size="sm" />}
                   <span className="ml-auto text-xs text-[var(--slate-500)]">
-                    {new Date(s.created_at).toLocaleDateString("fr-FR")}
+                    {new Date(s.created_at).toLocaleDateString("fr-FR", { timeZone: APP_TIME_ZONE })}
                   </span>
                 </div>
                 <p className="mt-2 whitespace-pre-wrap break-words text-sm text-[var(--slate-300)]">{s.message}</p>

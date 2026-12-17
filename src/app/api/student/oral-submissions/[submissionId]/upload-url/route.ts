@@ -101,13 +101,19 @@ async function POSTHandler(
   const path = `${user.id}/${submissionId}/task-${taskNumber}.${ext}`;
 
   const admin = createSupabaseAdminClient();
+  // upsert: a retry after a partial failure re-uploads tasks already stored at
+  // this path; without it storage refuses to sign and the student stays stuck.
   const { data: signed, error: signError } = await admin.storage
     .from(ORAL_RECORDINGS_BUCKET)
-    .createSignedUploadUrl(path);
+    .createSignedUploadUrl(path, { upsert: true });
 
   if (signError || !signed) {
     console.error("[oral-upload-url] createSignedUploadUrl failed:", signError);
-    return NextResponse.json({ error: "signing_failed" }, { status: 500 });
+    // The reason is part of the error so it ends up in the error ticket.
+    return NextResponse.json(
+      { error: `signing_failed: ${signError?.message ?? "no data returned"}` },
+      { status: 500 }
+    );
   }
 
   return NextResponse.json({

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 export interface AdminTicketMessage {
   id: string;
@@ -41,6 +42,7 @@ const STATUS_OPTIONS: AdminTicket["status"][] = ["open", "in_progress", "resolve
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("fr-FR", {
+    timeZone: APP_TIME_ZONE,
     day: "numeric",
     month: "long",
     year: "numeric",

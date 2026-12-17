@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { PdfViewerModal } from "@/components/molecules/PdfViewerModal";
 import { Loader } from "@/components/atoms/Loader";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 const RESOURCES_BUCKET = "resources";
 const MAX_MB = 50;
@@ -191,7 +192,7 @@ export default function AdminResourcesPage() {
                 )}
                 <p className="mt-2 text-[11px] text-[var(--slate-500)]">
                   {formatSize(r.file_size)} · ajouté le{" "}
-                  {new Date(r.created_at).toLocaleDateString("fr-FR")}
+                  {new Date(r.created_at).toLocaleDateString("fr-FR", { timeZone: APP_TIME_ZONE })}
                 </p>
               </div>
               <div className="flex shrink-0 gap-2">

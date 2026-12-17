@@ -11,6 +11,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import type { SubmissionsByDay } from "@/lib/admin/types";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface DashboardBarChartProps {
   data: SubmissionsByDay[];
@@ -37,7 +38,7 @@ export function DashboardBarChart({ data }: DashboardBarChartProps) {
 
   const chartData = data.map((d) => ({
     ...d,
-    label: new Date(d.date).toLocaleDateString("fr-CA", { month: "short", day: "numeric" }),
+    label: new Date(d.date).toLocaleDateString("fr-CA", { timeZone: APP_TIME_ZONE, month: "short", day: "numeric" }),
   }));
 
   return (

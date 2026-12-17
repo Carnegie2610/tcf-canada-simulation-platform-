@@ -4,6 +4,7 @@
 // interpolated value goes through escapeHtml().
 
 import { COLORS, escapeHtml, renderEmailDocument, WHATSAPP_CONTACT_URL, type RenderedEmail } from "./brand";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 export { escapeHtml, WHATSAPP_CONTACT_URL, type RenderedEmail };
 
@@ -39,7 +40,7 @@ export function formatExpiryFr(iso: string | null): string | null {
     day: "numeric",
     month: "long",
     year: "numeric",
-    timeZone: "Africa/Douala",
+    timeZone: APP_TIME_ZONE,
   }).format(date);
 }
 

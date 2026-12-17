@@ -33,12 +33,9 @@ export function SimulationEditor({
   const router = useRouter();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // On first render, check sessionStorage for a saved draft longer than the server value
-  const [draft, setDraft] = useState(() => {
-    if (typeof window === "undefined") return initialDraft;
-    const saved = sessionStorage.getItem(sessionKey(submissionId));
-    return saved && saved.length > initialDraft.length ? saved : initialDraft;
-  });
+  // First render must match the server's HTML, so sessionStorage is only read in
+  // the mount effect below.
+  const [draft, setDraft] = useState(initialDraft);
 
   const [wordCount, setWordCount] = useState(() => countWords(draft));
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -48,11 +45,12 @@ export function SimulationEditor({
   const autosaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { timeLeft, isExpired } = useExamTimer(exam.max_duration);
 
-  // Show recovery banner if we restored a longer draft from sessionStorage
+  // Restore a longer draft from sessionStorage on mount, with a recovery banner
   useEffect(() => {
-    if (typeof window === "undefined") return;
     const saved = sessionStorage.getItem(sessionKey(submissionId));
     if (saved && saved.length > initialDraft.length) {
+      setDraft(saved);
+      setWordCount(countWords(saved));
       setShowRecoveryBanner(true);
       const id = setTimeout(() => setShowRecoveryBanner(false), 5000);
       return () => clearTimeout(id);

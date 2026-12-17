@@ -10,6 +10,7 @@ import {
   type ErrorTicketDetail,
   type TicketStatus,
 } from "@/lib/logging/errorTickets";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface ErrorTicketDrawerProps {
   ticketId: string | null;
@@ -26,7 +27,7 @@ const STATUS_BUTTON_STYLE: Record<TicketStatus, string> = {
 };
 
 function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "medium" });
+  return new Date(iso).toLocaleString("fr-FR", { timeZone: APP_TIME_ZONE, dateStyle: "short", timeStyle: "medium" });
 }
 
 export function ErrorTicketDrawer({ ticketId, onClose, onChanged }: ErrorTicketDrawerProps) {

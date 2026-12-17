@@ -1,6 +1,7 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { listUsers, createUser } from "@/lib/admin/queries";
+import { EmailAlreadyRegisteredError } from "@/lib/admin/errors";
 import { UserSearchParamsSchema, CreateUserSchema } from "@/lib/schemas-admin";
 import { NextRequest, NextResponse, after } from "next/server";
 import { sendWelcomeEmail } from "@/lib/email/sendWelcomeEmail";
@@ -95,6 +96,9 @@ async function POSTHandler(request: NextRequest) {
       { status: 201 }
     );
   } catch (err) {
+    if (err instanceof EmailAlreadyRegisteredError) {
+      return NextResponse.json({ error: err.message }, { status: 409 });
+    }
     const message = err instanceof Error ? err.message : "Internal server error";
     return NextResponse.json({ error: message }, { status: 500 });
   }

@@ -98,12 +98,19 @@ export function useAudioRecorder(): UseAudioRecorderResult {
 
         recorder.onstop = () => {
           const blob = new Blob(chunksRef.current, { type: resolvedMimeType });
+          isRecordingRef.current = false;
+          cleanupStream();
+          // An empty file can't be transcribed: ask for a new take now, while
+          // the student still can, instead of failing at evaluation time.
+          if (blob.size === 0) {
+            setStatus("error");
+            setErrorMessage("Enregistrement vide, veuillez recommencer.");
+            return;
+          }
           setAudioBlob(blob);
           setMimeType(resolvedMimeType);
           setDurationMs(startedAtRef.current ? Date.now() - startedAtRef.current : null);
           setStatus("stopped");
-          isRecordingRef.current = false;
-          cleanupStream();
         };
 
         recorder.onerror = () => {

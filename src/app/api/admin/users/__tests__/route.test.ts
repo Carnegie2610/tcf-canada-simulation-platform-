@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { EmailAlreadyRegisteredError } from "@/lib/admin/errors";
 
 // ── Mocks ────────────────────────────────────────────────────────────────────
 let role: string | null = "admin";
@@ -144,6 +145,25 @@ describe("POST /api/admin/users — welcome email", () => {
     await Promise.all(scheduled);
 
     expect(res.status).toBe(500);
+    expect(sendWelcomeEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/admin/users — duplicate email", () => {
+  beforeEach(() => {
+    role = "admin";
+    reportError.mockClear();
+    sendWelcomeEmail.mockReset();
+  });
+
+  it("answers 409 with a clear message and files no ticket", async () => {
+    createUser.mockRejectedValueOnce(new EmailAlreadyRegisteredError());
+
+    const res = await POST(post(studentBody));
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "Un compte existe déjà avec cet e-mail." });
+    expect(reportError).not.toHaveBeenCalled();
     expect(sendWelcomeEmail).not.toHaveBeenCalled();
   });
 });

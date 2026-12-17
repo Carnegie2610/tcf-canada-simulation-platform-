@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import { numericToCefr } from "@/lib/admin/cefr";
 import type { CefrDataPoint } from "@/lib/admin/types";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface CefrProgressChartProps {
   dataPoints: CefrDataPoint[];
@@ -34,7 +35,7 @@ function CustomTooltip({
       <p className="font-semibold text-[var(--brand-white)]">{d.cefrLevel} — {d.globalScore}/100</p>
       <p className="text-[var(--slate-400)] mt-0.5">{d.examTitle}</p>
       <p className="text-[var(--slate-500)] mt-0.5">
-        {new Date(d.date).toLocaleDateString("fr-CA")}
+        {new Date(d.date).toLocaleDateString("fr-CA", { timeZone: APP_TIME_ZONE })}
       </p>
     </div>
   );
@@ -54,6 +55,7 @@ export function CefrProgressChart({ dataPoints }: CefrProgressChartProps) {
   const chartData = dataPoints.map((d) => ({
     ...d,
     dateLabel: new Date(d.date).toLocaleDateString("fr-CA", {
+      timeZone: APP_TIME_ZONE,
       month: "short",
       day: "numeric",
     }),

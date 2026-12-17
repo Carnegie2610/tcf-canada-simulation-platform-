@@ -183,6 +183,21 @@ async function evaluateTask(
     throw new Error(`task_${taskNumber}_audio_download_failed`);
   }
 
+  // OpenAI rejects an empty file with a 400 on every retry, which would cost the
+  // student their other tasks too — score it like a silent take instead.
+  if (audioBlob.size === 0) {
+    console.warn(`[evaluate-oral] task ${taskNumber} audio file is empty — scoring 0`, {
+      submissionId: sub.id,
+      audioPath,
+    });
+    return {
+      taskNumber,
+      transcriptionResult: { provider: "none", model: "none", durationMs: 0 },
+      aiResult: { provider: "none", model: "none", durationMs: 0, text: "" },
+      data: emptyTranscriptResult(taskNumber, combination),
+    };
+  }
+
   const filename = audioPath.split("/").pop() ?? `task_${taskNumber}.webm`;
   const transcription = await callTranscription(audioBlob, filename);
   const transcript = transcription.text.trim();
@@ -286,15 +301,17 @@ async function logAiApiCalls(
 
   for (const result of results) {
     if (result.status === "fulfilled") {
-      rows.push({
-        submission_type: "oral",
-        provider: result.value.transcriptionResult.provider,
-        model: result.value.transcriptionResult.model,
-        success: true,
-        duration_ms: result.value.transcriptionResult.durationMs,
-      });
       // Provider "none" marks a stage that was deliberately skipped (e.g. no LLM
       // scoring call for an inaudible take) — not a real API call to bill or chart.
+      if (result.value.transcriptionResult.provider !== "none") {
+        rows.push({
+          submission_type: "oral",
+          provider: result.value.transcriptionResult.provider,
+          model: result.value.transcriptionResult.model,
+          success: true,
+          duration_ms: result.value.transcriptionResult.durationMs,
+        });
+      }
       if (result.value.aiResult.provider !== "none") {
         rows.push({
           submission_type: "oral",

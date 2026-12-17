@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { PromptPreset } from "@/lib/ai/prompts";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 const PROMPT_META: Record<string, { label: string; description: string }> = {
   combination_evaluation: {
@@ -163,7 +164,7 @@ function PromptPanel({ promptKey, existing, defaultConfig }: PromptPanelProps) {
         {/* Last updated */}
         {existing?.updated_at && (
           <p className="text-[10px] text-[var(--slate-500)]">
-            Dernière modification : {new Date(existing.updated_at).toLocaleString("fr-FR")}
+            Dernière modification : {new Date(existing.updated_at).toLocaleString("fr-FR", { timeZone: APP_TIME_ZONE })}
           </p>
         )}
 

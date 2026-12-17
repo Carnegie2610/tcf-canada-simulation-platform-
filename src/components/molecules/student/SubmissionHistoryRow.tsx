@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { SubmissionWithEvaluation } from "@/lib/admin/types";
 import { cefrColorClass } from "@/lib/admin/cefr";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface SubmissionHistoryRowProps {
   submission: SubmissionWithEvaluation;
@@ -13,6 +14,7 @@ const sectionLabel: Record<string, string> = {
 
 export function SubmissionHistoryRow({ submission }: SubmissionHistoryRowProps) {
   const date = new Date(submission.created_at).toLocaleDateString("fr-CA", {
+    timeZone: APP_TIME_ZONE,
     year: "numeric",
     month: "short",
     day: "numeric",

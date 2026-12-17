@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ERROR_LIMITS } from "./errorLimits";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 // Shared, isomorphic definitions for the error-ticket system (no server or
 // browser APIs here, so both the admin UI and the API routes can import it).
@@ -139,5 +140,5 @@ export function formatRelativeFr(iso: string, now: Date = new Date()): string {
   if (h < 24) return `il y a ${h} h`;
   const d = Math.floor(h / 24);
   if (d < 30) return `il y a ${d} j`;
-  return new Date(iso).toLocaleDateString("fr-FR");
+  return new Date(iso).toLocaleDateString("fr-FR", { timeZone: APP_TIME_ZONE });
 }

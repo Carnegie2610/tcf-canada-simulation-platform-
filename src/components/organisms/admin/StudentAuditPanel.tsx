@@ -11,6 +11,7 @@ import type { StudentAuditData, CefrDistributionItem, CefrLevel } from "@/lib/ad
 import type { ActivityDay } from "@/components/organisms/student/ConsistencyTracker";
 import { numericToCefr } from "@/lib/admin/cefr";
 import { getPlanMeta } from "@/lib/plans";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface StudentAuditPanelProps {
   auditData: StudentAuditData;
@@ -85,7 +86,7 @@ export function StudentAuditPanel({
           <div>
             <p className="text-xs text-[var(--slate-500)]">Inscrit le</p>
             <p className="font-medium text-[var(--slate-300)]">
-              {new Date(profile.created_at).toLocaleDateString("fr-CA")}
+              {new Date(profile.created_at).toLocaleDateString("fr-CA", { timeZone: APP_TIME_ZONE })}
             </p>
           </div>
           <div>

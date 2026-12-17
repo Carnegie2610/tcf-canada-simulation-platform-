@@ -16,6 +16,7 @@ import {
   type ErrorTicketListResponse,
   type TicketStatus,
 } from "@/lib/logging/errorTickets";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 const PAGE_SIZE = 25;
 
@@ -172,7 +173,7 @@ export function ErrorTicketBoard() {
                     {t.affected_user_count} étudiant{t.affected_user_count > 1 ? "s" : ""} touché
                     {t.affected_user_count > 1 ? "s" : ""}
                   </span>
-                  <span>Depuis le {new Date(t.first_seen_at).toLocaleDateString("fr-FR")}</span>
+                  <span>Depuis le {new Date(t.first_seen_at).toLocaleDateString("fr-FR", { timeZone: APP_TIME_ZONE })}</span>
                 </div>
               </button>
             ))}

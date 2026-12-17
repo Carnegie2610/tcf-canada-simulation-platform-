@@ -58,7 +58,6 @@ function loadFromStorage(
   submissionId: string,
   initial: [string, string, string]
 ): [string, string, string] {
-  if (typeof window === "undefined") return initial;
   try {
     const raw = sessionStorage.getItem(storageKey(submissionId));
     if (!raw) return initial;
@@ -85,9 +84,9 @@ export function CombinationEditor({
   const draftsRef = useRef<[string, string, string]>(initialDrafts);
 
   const [activeTask, setActiveTask] = useState<TaskKey>(1);
-  const [drafts, setDrafts] = useState<[string, string, string]>(() =>
-    loadFromStorage(submissionId, initialDrafts)
-  );
+  // First render must match the server's HTML, so sessionStorage is only read in
+  // the mount effect below.
+  const [drafts, setDrafts] = useState<[string, string, string]>(initialDrafts);
   const [wordCounts, setWordCounts] = useState<[number, number, number]>(() => [
     countWords(drafts[0]),
     countWords(drafts[1]),
@@ -108,11 +107,13 @@ export function CombinationEditor({
     draftsRef.current = drafts;
   }, [drafts]);
 
-  // Recovery banner on mount if sessionStorage had longer content
+  // Restore longer drafts from sessionStorage on mount, with a recovery banner
   useEffect(() => {
     const restored = loadFromStorage(submissionId, initialDrafts);
     const anyRestored = restored.some((d, i) => d.length > initialDrafts[i].length);
     if (anyRestored) {
+      setDrafts(restored);
+      setWordCounts([countWords(restored[0]), countWords(restored[1]), countWords(restored[2])]);
       setShowRecoveryBanner(true);
       const id = setTimeout(() => setShowRecoveryBanner(false), 5000);
       return () => clearTimeout(id);

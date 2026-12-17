@@ -7,6 +7,7 @@ import { AdminTableCell } from "@/components/atoms/AdminTableCell";
 import { OralCombinationForm } from "@/components/molecules/admin/OralCombinationForm";
 import { ConfirmDeleteModal } from "@/components/molecules/admin/ConfirmDeleteModal";
 import type { OralCombination } from "@/lib/admin/types";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface OralCombinationManagementTableProps {
   oralCombinations: OralCombination[];
@@ -111,7 +112,7 @@ export function OralCombinationManagementTable({
                     <span className="italic text-[var(--slate-500)]">3 tâches</span>
                   </AdminTableCell>
                   <AdminTableCell>
-                    {new Date(combo.created_at).toLocaleDateString("fr-FR")}
+                    {new Date(combo.created_at).toLocaleDateString("fr-FR", { timeZone: APP_TIME_ZONE })}
                   </AdminTableCell>
                   <AdminTableCell align="right">
                     <div className="flex justify-end gap-2">

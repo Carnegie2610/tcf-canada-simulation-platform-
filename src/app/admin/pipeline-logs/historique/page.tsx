@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Loader } from "@/components/atoms/Loader";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 type ExamType = "EE" | "EE_combination" | "EO";
 
@@ -120,7 +121,7 @@ export default function PipelineLogsHistoryPage() {
                   </span>
                 )}
                 <span className="ml-auto text-xs text-[var(--slate-500)]">
-                  {new Date(log.created_at).toLocaleString("fr-FR")}
+                  {new Date(log.created_at).toLocaleString("fr-FR", { timeZone: APP_TIME_ZONE })}
                 </span>
               </div>
 

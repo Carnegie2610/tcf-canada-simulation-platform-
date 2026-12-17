@@ -3,6 +3,7 @@ import { SupportTicketForm } from "@/components/molecules/student/SupportTicketF
 import { SignOutButton } from "@/components/molecules/student/SignOutButton";
 import type { AdminProfile } from "@/lib/admin/types";
 import { getPlanMeta } from "@/lib/plans";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface BillingPanelProps {
   profile: AdminProfile;
@@ -46,6 +47,7 @@ export function BillingPanel({ profile }: BillingPanelProps) {
 
   const expiryDate = profile.expires_at
     ? new Date(profile.expires_at).toLocaleDateString("fr-CA", {
+        timeZone: APP_TIME_ZONE,
         weekday: "long",
         year: "numeric",
         month: "long",

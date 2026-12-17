@@ -16,6 +16,7 @@ import {
   type SuggestionCategory,
   type SuggestionStatus,
 } from "@/lib/suggestions";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 const PAGE_SIZE = 25;
 
@@ -216,7 +217,7 @@ export function SuggestionBoard() {
                   </span>
                   {s.rating !== null && <StarRating value={s.rating} size="sm" />}
                   <span className="ml-auto text-xs text-[var(--slate-500)]">
-                    {new Date(s.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}
+                    {new Date(s.created_at).toLocaleString("fr-FR", { timeZone: APP_TIME_ZONE, dateStyle: "short", timeStyle: "short" })}
                   </span>
                 </div>
                 <p className="mt-2 whitespace-pre-wrap break-words text-sm text-[var(--slate-200)]">{s.message}</p>

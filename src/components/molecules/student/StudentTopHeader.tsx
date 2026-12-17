@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/atoms/ThemeToggle";
 import { NotificationBell } from "@/components/molecules/student/NotificationBell";
 import type { StudentNotification } from "@/lib/student/notifications";
 import { Spinner } from "@/components/atoms/Loader";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface StudentTopHeaderProps {
   userId: string;
@@ -40,6 +41,7 @@ function computeDaysLeft(expiresAt: string): number {
 
 function formatExpiryFull(expiresAt: string): string {
   return new Intl.DateTimeFormat("fr-FR", {
+    timeZone: APP_TIME_ZONE,
     weekday: "long",
     year: "numeric",
     month: "long",

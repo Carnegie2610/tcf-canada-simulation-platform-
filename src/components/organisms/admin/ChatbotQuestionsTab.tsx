@@ -10,6 +10,7 @@ import {
   type ChatbotStatsView,
 } from "@/lib/chatbot/admin";
 import { CHATBOT_QUESTION_FILTERS, type ChatbotQuestionFilter, type ChatOutcome } from "@/lib/chatbot/schemas";
+import { APP_TIME_ZONE } from "@/lib/dates";
 
 export interface ChatbotQuestionsResponse {
   data: ChatbotQuestionRow[];
@@ -113,7 +114,7 @@ export function ChatbotQuestionsTab({ onStats }: { onStats?: (stats: ChatbotStat
                 )}
                 <span className="min-w-0 flex-1 break-words text-sm text-[var(--slate-200)]">{q.question}</span>
                 <span className="text-xs text-[var(--slate-500)]">
-                  {new Date(q.created_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}
+                  {new Date(q.created_at).toLocaleString("fr-FR", { timeZone: APP_TIME_ZONE, dateStyle: "short", timeStyle: "short" })}
                 </span>
               </summary>
               <div className="mt-3 space-y-2 border-t border-[var(--slate-800)] pt-3">
