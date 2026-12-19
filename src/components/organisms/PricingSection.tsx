@@ -34,7 +34,7 @@ export function PricingSection() {
           </div>
           <div className="mx-auto grid max-w-7xl grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {mixTiers.map((tier) => (
-              <PricingCard key={tier.name} {...tier} />
+              <PricingCard key={tier.name} {...tier} signupHref="/inscription" />
             ))}
           </div>
         </div>
@@ -68,7 +68,7 @@ export function PricingSection() {
           </div>
           <div className="mx-auto grid max-w-7xl grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-5">
             {eeTiers.map((tier) => (
-              <PricingCard key={tier.name} {...tier} />
+              <PricingCard key={tier.name} {...tier} signupHref="/inscription" />
             ))}
           </div>
         </div>

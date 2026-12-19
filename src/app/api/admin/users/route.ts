@@ -71,7 +71,7 @@ async function POSTHandler(request: NextRequest) {
     // Welcome email for students — scheduled after the response so the admin
     // isn't kept waiting, and so an email failure can never fail the account
     // creation (sendWelcomeEmail never throws and files its own error ticket).
-    // This route also backs signup-request approval, which opens this same form.
+    // (Self-service sign-ups get it on plan order confirmation instead.)
     if (parsed.data.role === "student") {
       const route = request.nextUrl.pathname;
       after(() =>

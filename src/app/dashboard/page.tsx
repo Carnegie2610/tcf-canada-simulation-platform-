@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { DashboardQuadrantGrid } from "@/components/organisms/student/DashboardQuadrantGrid";
+import { PlanStatusBanner } from "@/components/molecules/student/PlanStatusBanner";
+import { skillAccess } from "@/lib/student/access";
+import { getPendingOrder } from "@/lib/student/planOrders";
 import {
   ConsistencyTracker,
   type ActivityDay,
@@ -106,10 +109,11 @@ export default async function DashboardPage() {
     { data: profile },
     { data: comboSubs },
     { data: regularSubs },
+    pendingOrder,
   ] = await Promise.all([
     supabase
       .from("profiles")
-      .select("full_name, ee_simulations_quota, ee_simulations_remaining, eo_simulations_quota, eo_simulations_remaining")
+      .select("full_name, ee_simulations_quota, ee_simulations_remaining, eo_simulations_quota, eo_simulations_remaining, expires_at")
       .eq("id", user.id)
       .single(),
     supabase
@@ -120,7 +124,13 @@ export default async function DashboardPage() {
       .from("submissions")
       .select("created_at, is_completed")
       .eq("user_id", user.id),
+    getPendingOrder(supabase, user.id),
   ]);
+
+  const expiresAt: string | null = profile?.expires_at ?? null;
+  const locked =
+    skillAccess({ quota: profile?.ee_simulations_quota ?? 0, remaining: profile?.ee_simulations_remaining ?? 0, expiresAt }) !== "active" &&
+    skillAccess({ quota: profile?.eo_simulations_quota ?? 0, remaining: profile?.eo_simulations_remaining ?? 0, expiresAt }) !== "active";
 
   const quotaTotal = (profile?.ee_simulations_quota ?? 0) + (profile?.eo_simulations_quota ?? 0);
   const quotaRemaining = (profile?.ee_simulations_remaining ?? 0) + (profile?.eo_simulations_remaining ?? 0);
@@ -143,6 +153,8 @@ export default async function DashboardPage() {
           Votre préparation pour l&apos;immigration canadienne (TCF&nbsp;/&nbsp;TEF Canada)
         </p>
       </div>
+
+      <PlanStatusBanner pendingOrder={pendingOrder} locked={locked} />
 
       <ConsistencyTracker
         activityDays={activityDays}

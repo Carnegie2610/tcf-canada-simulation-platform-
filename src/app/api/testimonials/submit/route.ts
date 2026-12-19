@@ -22,7 +22,7 @@ function getClientIp(request: NextRequest): string {
 }
 
 /**
- * Fully public endpoint — no auth, same reasoning as signup-requests/route.ts:
+ * Fully public endpoint — no auth, same reasoning as api/auth/signup/route.ts:
  * the service-role client bypasses RLS entirely, so what a caller can write is
  * constrained only by the Zod schema and the checks below (never trust status,
  * user_id, or submitter_ip from the request body — they're always set here).

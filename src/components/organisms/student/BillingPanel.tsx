@@ -35,10 +35,8 @@ function QuotaBar({ label, quota, remaining }: { label: string; quota: number; r
 }
 
 export function BillingPanel({ profile }: BillingPanelProps) {
-  // This panel is only ever rendered for the logged-in student's own profile, which
-  // always has a plan — the DB enforces this (chk_students_require_plan). The
-  // fallbacks below only exist to satisfy AdminProfile's shared nullable typing
-  // (staff accounts have no plan) and are never hit in practice here.
+  // Since self-service sign-up, a student may have no pack yet (quotas 0, no
+  // expiry) until their first plan order is confirmed.
   const eeQuota = profile.ee_simulations_quota ?? 0;
   const eeRemaining = profile.ee_simulations_remaining ?? 0;
   const eoQuota = profile.eo_simulations_quota ?? 0;
@@ -99,20 +97,28 @@ export function BillingPanel({ profile }: BillingPanelProps) {
                 </p>
               )}
               {!profile.assigned_plan_ee && !profile.assigned_plan_eo && (
-                <p className="text-lg font-bold text-[var(--brand-white)]">—</p>
+                <p className="text-lg font-bold text-[var(--brand-white)]">Aucun forfait actif</p>
               )}
-              <p className="text-sm text-[var(--slate-400)] mt-0.5">
-                Expire le {expiryDate}
-              </p>
+              {profile.expires_at && (
+                <p className="text-sm text-[var(--slate-400)] mt-0.5">
+                  Expire le {expiryDate}
+                </p>
+              )}
+              <Link
+                href="/dashboard/plans"
+                className="mt-2 inline-block text-sm font-semibold text-[var(--blue-500)] hover:text-[var(--blue-400)]"
+              >
+                {profile.expires_at ? "Renouveler ou changer de forfait →" : "Choisir un forfait →"}
+              </Link>
             </div>
             <span
               className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${
-                isExpired
+                !profile.expires_at || isExpired
                   ? "bg-[var(--brand-red)]/20 text-[var(--brand-red)]"
                   : "bg-green-900/30 text-green-400"
               }`}
             >
-              {isExpired ? "Expiré" : "Actif"}
+              {!profile.expires_at ? "Inactif" : isExpired ? "Expiré" : "Actif"}
             </span>
           </div>
 

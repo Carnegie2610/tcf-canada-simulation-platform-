@@ -12,7 +12,7 @@ interface StudentPageTemplateProps {
   eeTotal: number;
   eoUsed: number;
   eoTotal: number;
-  expiresAt: string;
+  expiresAt: string | null;
 }
 
 export function StudentPageTemplate({

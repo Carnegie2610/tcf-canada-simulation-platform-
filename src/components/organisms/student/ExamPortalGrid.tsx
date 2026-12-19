@@ -1,12 +1,13 @@
 import { ExamCard } from "@/components/molecules/student/ExamCard";
 import { QuotaStatusBar } from "@/components/molecules/student/QuotaStatusBar";
 import type { ExamWithSubmission } from "@/lib/student/queries";
+import { skillAccess } from "@/lib/student/access";
 
 interface ExamPortalGridProps {
   examsWithStatus: ExamWithSubmission[];
   simulationsUsed: number;
   simulationsTotal: number;
-  expiresAt: string;
+  expiresAt: string | null;
 }
 
 export function ExamPortalGrid({
@@ -15,8 +16,11 @@ export function ExamPortalGrid({
   simulationsTotal,
   expiresAt,
 }: ExamPortalGridProps) {
-  const isExpired = new Date(expiresAt) < new Date();
-  const quotaExceeded = isExpired || simulationsUsed >= simulationsTotal;
+  const access = skillAccess({
+    quota: simulationsTotal,
+    remaining: simulationsTotal - simulationsUsed,
+    expiresAt,
+  });
 
   const sectionA = examsWithStatus.filter((e) => e.exam.section === "SECTION_A");
   const sectionB = examsWithStatus.filter((e) => e.exam.section === "SECTION_B");
@@ -40,7 +44,7 @@ export function ExamPortalGrid({
                 key={exam.id}
                 exam={exam}
                 submission={submission}
-                quotaExceeded={quotaExceeded}
+                access={access}
               />
             ))}
           </div>
@@ -58,7 +62,7 @@ export function ExamPortalGrid({
                 key={exam.id}
                 exam={exam}
                 submission={submission}
-                quotaExceeded={quotaExceeded}
+                access={access}
               />
             ))}
           </div>

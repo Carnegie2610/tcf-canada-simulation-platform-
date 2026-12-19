@@ -4,23 +4,25 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Combination, CombinationSubmission } from "@/lib/admin/types";
 import { capture } from "@/lib/posthog";
+import { PlanPickerModal } from "@/components/organisms/student/PlanPickerModal";
+import type { SkillAccess } from "@/lib/student/access";
 
 interface CombinationCardProps {
   combination: Combination;
   submission: CombinationSubmission | null;
-  quotaExceeded: boolean;
-  expiresAt: string;
+  /** Whether the student can start a new simulation in this skill. */
+  access: SkillAccess;
 }
 
 export function CombinationCard({
   combination,
   submission,
-  quotaExceeded,
-  expiresAt,
+  access,
 }: CombinationCardProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [guardMessage, setGuardMessage] = useState<string | null>(null);
+  const [showPlans, setShowPlans] = useState(false);
 
   const totalMin =
     combination.tasks.tache_1.minWords +
@@ -33,21 +35,12 @@ export function CombinationCard({
 
   const isSubmitted = submission?.is_completed === true;
   const isInProgress = submission !== null && !isSubmitted;
-  const isLocked = quotaExceeded && !isInProgress && !isSubmitted;
+  const isLocked = access !== "active" && !isInProgress && !isSubmitted;
 
   async function handleStart() {
-    // Client-side security guards
-    const isExpired = new Date(expiresAt) <= new Date();
-    if (isExpired) {
-      setGuardMessage(
-        `Votre abonnement a expiré. Veuillez contacter un administrateur pour renouveler votre accès.`
-      );
-      return;
-    }
+    // Locked (no pack, expired or used up): show the plans instead.
     if (isLocked) {
-      setGuardMessage(
-        `Votre forfait ne vous permet pas d'avoir accès à ceci. Contactez un administrateur pour cela.`
-      );
+      setShowPlans(true);
       return;
     }
 
@@ -59,8 +52,13 @@ export function CombinationCard({
         body: JSON.stringify({ combinationId: combination.id }),
       });
       const data = (await res.json()) as { submissionId?: string; error?: string };
+      if (res.status === 403 && data.error === "quota_exceeded") {
+        setShowPlans(true);
+        setLoading(false);
+        return;
+      }
       if (!res.ok || !data.submissionId) {
-        setGuardMessage("Quota épuisé ou erreur. Veuillez contacter le support.");
+        setGuardMessage("Une erreur est survenue. Veuillez réessayer ou contacter le support.");
         setLoading(false);
         return;
       }
@@ -77,6 +75,13 @@ export function CombinationCard({
 
   return (
     <>
+      {showPlans && (
+        <PlanPickerModal
+          access={access === "active" ? "exhausted" : access}
+          skill="ee"
+          onClose={() => setShowPlans(false)}
+        />
+      )}
       {/* Guard modal */}
       {guardMessage && (
         <div
@@ -195,7 +200,7 @@ export function CombinationCard({
                   : "bg-gradient-to-r from-blue-600 to-indigo-600 text-white group-hover:scale-[1.01] group-hover:brightness-110 shadow-lg shadow-blue-900/20"
               }`}
             >
-              {loading ? "Démarrage..." : isLocked ? "🔒 Accès restreint" : "🚀 Commencer la simulation"}
+              {loading ? "Démarrage..." : isLocked ? "🔒 Débloquer avec un forfait" : "🚀 Commencer la simulation"}
             </button>
           )}
         </div>

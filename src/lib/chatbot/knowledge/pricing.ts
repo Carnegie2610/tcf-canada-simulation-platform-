@@ -21,14 +21,14 @@ import type { SeedDocument } from "./types";
 // The public pricing cards only add description/feature wording.
 
 const HOW_TO_SUBSCRIBE =
-  "Pour souscrire : cliquez sur le bouton du forfait dans la section « Tarifs » de la page d'accueil " +
-  "(un message WhatsApp pré-rempli s'ouvre vers un conseiller), ou faites une demande sur la page « Inscription ». " +
-  "Un conseiller confirme ensuite l'activation et les modalités de paiement.";
+  "Pour souscrire : créez votre compte gratuitement sur la page « Inscription », puis dans votre espace étudiant " +
+  "choisissez ce forfait (rubrique « Forfaits » ou en cliquant sur une simulation verrouillée) et cliquez sur « Commander ». " +
+  "Payez via WhatsApp (Orange Money / MTN Mobile Money) avec la référence de commande : l'équipe confirme le paiement et débloque vos simulations.";
 
 const HOW_TO_SUBSCRIBE_UNLISTED =
-  "Ce forfait n'est pas affiché dans la section « Tarifs » : pour le choisir, faites une demande sur la page " +
-  "« Inscription » (liste « Expression Orale ») ou contactez un conseiller sur WhatsApp. " +
-  "Un conseiller confirme ensuite l'activation et les modalités de paiement.";
+  "Ce forfait n'est pas affiché dans la section « Tarifs », mais il se commande de la même façon : créez votre compte " +
+  "sur la page « Inscription », puis choisissez-le dans la rubrique « Forfaits » de votre espace étudiant. " +
+  "Payez via WhatsApp avec la référence de commande : l'équipe confirme le paiement et débloque vos simulations.";
 
 type PlanFamily = "ee" | "eo" | "mix";
 

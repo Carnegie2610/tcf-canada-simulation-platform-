@@ -34,7 +34,7 @@ const navItems = [
   { label: "Tableau de bord", href: "/admin", icon: "⊞", superAdminOnly: false },
   { label: "Auditor", href: "/admin/audit", icon: "◎", superAdminOnly: false },
   { label: "Utilisateurs", href: "/admin/users", icon: "◻", superAdminOnly: false },
-  { label: "Demandes d'inscription", href: "/admin/signup-requests", icon: "🙋", superAdminOnly: false },
+  { label: "Commandes", href: "/admin/orders", icon: "🧾", superAdminOnly: false },
   { label: "Annonces", href: "/admin/announcements", icon: "📢", superAdminOnly: false },
   { label: "Témoignages", href: "/admin/testimonials", icon: "💬", superAdminOnly: false },
   { label: "Ressources PDF", href: "/admin/resources", icon: "📕", superAdminOnly: false },
@@ -146,7 +146,7 @@ export function AdminShell({
                 badgeCount={
                   item.href === "/admin/tickets"
                     ? openTicketCount
-                    : item.href === "/admin/signup-requests"
+                    : item.href === "/admin/orders"
                       ? pendingSignupCount
                       : item.href === "/admin/testimonials"
                         ? pendingTestimonialCount

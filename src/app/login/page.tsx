@@ -2,6 +2,7 @@
 
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { AuthPageTemplate } from "@/components/templates/AuthPageTemplate";
 import { AuthForm } from "@/components/molecules/AuthForm";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -14,10 +15,34 @@ export default function LoginPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   // Welcome-email links arrive as /login?email=… — prefill the field.
-  const initialEmail = parseLoginEmailParam(use(searchParams).email);
+  const params = use(searchParams);
+  const initialEmail = parseLoginEmailParam(params.email);
+  // /auth/confirm sends an invalid or expired confirmation link here.
+  const linkExpired = params.error === "lien_expire";
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    linkExpired
+      ? "Ce lien de confirmation est invalide ou a expiré. Connectez-vous pour en recevoir un nouveau."
+      : null
+  );
+  // Set when the account exists but its email isn't confirmed yet.
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
+  const [resendState, setResendState] = useState<"idle" | "sending" | "sent">("idle");
+
+  async function handleResend() {
+    if (!unconfirmedEmail) return;
+    setResendState("sending");
+    try {
+      await fetch("/api/auth/resend-confirmation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: unconfirmedEmail }),
+      });
+    } finally {
+      setResendState("sent");
+    }
+  }
 
   async function handleForgotPassword(email: string): Promise<string | null> {
     const supabase = createSupabaseBrowserClient();
@@ -43,7 +68,11 @@ export default function LoginPage({
         role?: string;
         id?: string;
         error?: string;
+        code?: string;
       };
+
+      setUnconfirmedEmail(json.code === "email_not_confirmed" ? email : null);
+      setResendState("idle");
 
       if (!res.ok) {
         setError(json.error ?? "Identifiants incorrects ou compte suspendu.");
@@ -81,6 +110,28 @@ export default function LoginPage({
         onForgotPassword={handleForgotPassword}
         initialEmail={initialEmail}
       />
+      {unconfirmedEmail && (
+        <div className="mt-4 text-center text-sm text-[var(--slate-400)]">
+          {resendState === "sent" ? (
+            <p>Si un compte en attente de confirmation existe, un nouveau lien vient d&apos;être envoyé à {unconfirmedEmail}.</p>
+          ) : (
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={resendState === "sending"}
+              className="font-semibold text-[var(--blue-400)] underline-offset-2 hover:underline disabled:opacity-60"
+            >
+              {resendState === "sending" ? "Envoi…" : "Renvoyer l'e-mail de confirmation"}
+            </button>
+          )}
+        </div>
+      )}
+      <p className="mt-6 text-center text-sm text-[var(--slate-400)]">
+        Pas encore de compte ?{" "}
+        <Link href="/inscription" className="font-semibold text-[var(--blue-400)] hover:text-[var(--blue-300)]">
+          Créer un compte
+        </Link>
+      </p>
     </AuthPageTemplate>
   );
 }

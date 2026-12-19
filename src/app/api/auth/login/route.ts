@@ -28,6 +28,16 @@ async function POSTHandler(request: NextRequest) {
     password,
   });
 
+  if (authError?.code === "email_not_confirmed") {
+    return NextResponse.json(
+      {
+        error: "Veuillez confirmer votre adresse e-mail : ouvrez le lien reçu lors de votre inscription.",
+        code: "email_not_confirmed",
+      },
+      { status: 403 }
+    );
+  }
+
   if (authError || !authData.user) {
     return NextResponse.json(
       { error: "Identifiants incorrects ou compte suspendu." },

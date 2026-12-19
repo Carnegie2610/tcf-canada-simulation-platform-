@@ -5,6 +5,7 @@ import { CombinationCard } from "@/components/molecules/student/CombinationCard"
 import { QuotaStatusBar } from "@/components/molecules/student/QuotaStatusBar";
 import { PaginationBar } from "@/components/atoms/PaginationBar";
 import type { CombinationWithSubmission } from "@/lib/student/queries";
+import { skillAccess } from "@/lib/student/access";
 
 const PAGE_SIZE = 30;
 
@@ -12,7 +13,7 @@ interface CombinationGridProps {
   combinationsWithStatus: CombinationWithSubmission[];
   simulationsUsed: number;
   simulationsTotal: number;
-  expiresAt: string;
+  expiresAt: string | null;
 }
 
 export function CombinationGrid({
@@ -23,8 +24,11 @@ export function CombinationGrid({
 }: CombinationGridProps) {
   const [page, setPage] = useState(1);
 
-  const isExpired = new Date(expiresAt) < new Date();
-  const quotaExceeded = isExpired || simulationsUsed >= simulationsTotal;
+  const access = skillAccess({
+    quota: simulationsTotal,
+    remaining: simulationsTotal - simulationsUsed,
+    expiresAt,
+  });
 
   // Only show unattempted + in-progress combinations; completed ones live in Historique & Progrès
   const active = combinationsWithStatus.filter(
@@ -47,8 +51,7 @@ export function CombinationGrid({
             key={combination.id}
             combination={combination}
             submission={submission}
-            quotaExceeded={quotaExceeded}
-            expiresAt={expiresAt}
+            access={access}
           />
         ))}
       </div>

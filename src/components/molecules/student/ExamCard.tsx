@@ -4,11 +4,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/atoms/Button";
 import type { Exam, SubmissionWithEvaluation } from "@/lib/admin/types";
+import { PlanPickerModal } from "@/components/organisms/student/PlanPickerModal";
+import type { SkillAccess } from "@/lib/student/access";
 
 interface ExamCardProps {
   exam: Exam;
   submission: SubmissionWithEvaluation | null;
-  quotaExceeded: boolean;
+  /** Whether the student can start a new Expression Écrite simulation. */
+  access: SkillAccess;
 }
 
 const sectionLabel: Record<string, string> = {
@@ -16,13 +19,14 @@ const sectionLabel: Record<string, string> = {
   SECTION_B: "Section B",
 };
 
-export function ExamCard({ exam, submission, quotaExceeded }: ExamCardProps) {
+export function ExamCard({ exam, submission, access }: ExamCardProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [showPlans, setShowPlans] = useState(false);
 
   const isCompleted = submission?.is_completed === true;
   const isInProgress = submission !== null && !isCompleted;
-  const isLocked = quotaExceeded && !isInProgress && !isCompleted;
+  const isLocked = access !== "active" && !isInProgress && !isCompleted;
 
   async function handleStart() {
     setLoading(true);
@@ -33,6 +37,11 @@ export function ExamCard({ exam, submission, quotaExceeded }: ExamCardProps) {
         body: JSON.stringify({ examId: exam.id }),
       });
       const data = await res.json() as { submissionId?: string; error?: string };
+      if (res.status === 403 && data.error === "quota_exceeded") {
+        setShowPlans(true);
+        setLoading(false);
+        return;
+      }
       if (!res.ok || !data.submissionId) {
         alert("Quota épuisé ou erreur. Veuillez contacter le support.");
         setLoading(false);
@@ -98,13 +107,20 @@ export function ExamCard({ exam, submission, quotaExceeded }: ExamCardProps) {
           Reprendre
         </Button>
       ) : isLocked ? (
-        <Button variant="ghost" size="sm" href="/dashboard/billing">
-          Contacter le support
+        <Button variant="secondary" size="sm" onClick={() => setShowPlans(true)}>
+          🔒 Débloquer avec un forfait
         </Button>
       ) : (
         <Button size="sm" onClick={handleStart} loading={loading}>
           Commencer la simulation
         </Button>
+      )}
+      {showPlans && (
+        <PlanPickerModal
+          access={access === "active" ? "exhausted" : access}
+          skill="ee"
+          onClose={() => setShowPlans(false)}
+        />
       )}
     </div>
   );

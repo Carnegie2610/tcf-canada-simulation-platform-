@@ -4,50 +4,50 @@ import { useState } from "react";
 import Link from "next/link";
 import { AuthPageTemplate } from "@/components/templates/AuthPageTemplate";
 import { Button } from "@/components/atoms/Button";
-import {
-  PLAN_CONFIG,
-  ADMIN_ONLY_PLAN_CONFIG,
-  EO_PLAN_CONFIG,
-} from "@/lib/plans";
 
-// Same catalogue the admin sees, minus the internal grouping — an applicant just
-// picks what they want; the admin confirms it at approval.
-const EE_PLANS = { ...ADMIN_ONLY_PLAN_CONFIG, ...PLAN_CONFIG };
-const EO_PLANS = { ...EO_PLAN_CONFIG };
+// Self-service sign-up: the account is created right away (unconfirmed). Once
+// the email is confirmed the student enters their space; simulations stay
+// locked until they pick a plan and an admin confirms the payment.
 
-function planLabel(v: { label: string; price: number; eeQuota: number; eoQuota: number; skillType: string }) {
-  const sims = v.skillType === "eo" ? `${v.eoQuota} sim.` : `${v.eeQuota} sim.`;
-  return `${v.label} — ${v.price.toLocaleString("fr-FR")} F (${sims})`;
-}
+type Status = "idle" | "loading" | "sent" | "duplicate" | "error";
 
 export default function InscriptionPage() {
   const [form, setForm] = useState({
     full_name: "",
     email: "",
     phone: "",
-    message: "",
-    desired_plan_ee: "",
-    desired_plan_eo: "",
+    password: "",
+    password_confirm: "",
   });
-  const [status, setStatus] = useState<"idle" | "loading" | "sent" | "duplicate" | "error">("idle");
+  const [status, setStatus] = useState<Status>("idle");
+  const [formError, setFormError] = useState<string | null>(null);
 
   function set<K extends keyof typeof form>(k: K, v: string) {
     setForm((prev) => ({ ...prev, [k]: v }));
   }
 
-  const noPlanChosen = !form.desired_plan_ee && !form.desired_plan_eo;
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setFormError(null);
+    if (form.password.length < 8) {
+      setFormError("Le mot de passe doit contenir au moins 8 caractères.");
+      return;
+    }
+    if (form.password !== form.password_confirm) {
+      setFormError("Les deux mots de passe ne correspondent pas.");
+      return;
+    }
+
     setStatus("loading");
     try {
-      const res = await fetch("/api/signup-requests", {
+      const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          ...form,
-          desired_plan_ee: form.desired_plan_ee || null,
-          desired_plan_eo: form.desired_plan_eo || null,
+          full_name: form.full_name,
+          email: form.email,
+          phone: form.phone || undefined,
+          password: form.password,
         }),
       });
       if (res.status === 409) return setStatus("duplicate");
@@ -62,16 +62,18 @@ export default function InscriptionPage() {
     return (
       <AuthPageTemplate showHeading={false}>
         <div className="space-y-4 text-center">
-          <p className="text-3xl" aria-hidden="true">✅</p>
-          <h2 className="text-base font-semibold text-[var(--slate-100)]">Demande envoyée</h2>
+          <p className="text-3xl" aria-hidden="true">📩</p>
+          <h2 className="text-base font-semibold text-[var(--slate-100)]">Vérifiez votre e-mail</h2>
           <p className="text-sm leading-relaxed text-[var(--slate-400)]">
-            Merci {form.full_name.split(" ")[0]} ! Notre équipe examine votre demande et
-            vous contactera à{" "}
-            <span className="font-semibold text-[var(--slate-200)]">{form.email}</span>{" "}
-            pour finaliser votre accès.
+            Merci {form.full_name.split(" ")[0]} ! Nous avons envoyé un lien de confirmation à{" "}
+            <span className="font-semibold text-[var(--slate-200)]">{form.email}</span>. Cliquez
+            dessus pour accéder à votre espace étudiant et choisir votre forfait.
           </p>
-          <Button href="/" className="w-full justify-center">
-            Retour à l&apos;accueil
+          <p className="text-xs text-[var(--slate-500)]">
+            Rien reçu ? Vérifiez vos spams, ou connectez-vous pour demander un nouveau lien.
+          </p>
+          <Button href="/login" className="w-full justify-center">
+            Aller à la connexion
           </Button>
         </div>
       </AuthPageTemplate>
@@ -79,13 +81,13 @@ export default function InscriptionPage() {
   }
 
   return (
-    <AuthPageTemplate wide showHeading={false}>
+    <AuthPageTemplate showHeading={false}>
       <div className="space-y-5">
         <div>
           <h2 className="text-base font-semibold text-[var(--slate-100)]">Créer mon compte</h2>
           <p className="mt-1 text-sm text-[var(--slate-400)]">
-            Remplissez ce formulaire pour demander votre accès. Un membre de
-            l&apos;équipe validera votre inscription et vous accompagnera.
+            Créez votre compte gratuitement, découvrez toutes les simulations, puis choisissez
+            le forfait qui vous convient pour commencer à vous entraîner.
           </p>
         </div>
 
@@ -94,6 +96,7 @@ export default function InscriptionPage() {
             <input
               required
               minLength={2}
+              autoComplete="name"
               value={form.full_name}
               onChange={(e) => set("full_name", e.target.value)}
               placeholder="Jean Dupont"
@@ -105,6 +108,7 @@ export default function InscriptionPage() {
             <input
               type="email"
               required
+              autoComplete="email"
               value={form.email}
               onChange={(e) => set("email", e.target.value)}
               placeholder="jean.dupont@email.com"
@@ -112,8 +116,10 @@ export default function InscriptionPage() {
             />
           </Field>
 
-          <Field label="Téléphone / WhatsApp">
+          <Field label="Téléphone / WhatsApp (optionnel)">
             <input
+              type="tel"
+              autoComplete="tel"
               value={form.phone}
               onChange={(e) => set("phone", e.target.value)}
               placeholder="+237 6XX XXX XXX"
@@ -121,62 +127,43 @@ export default function InscriptionPage() {
             />
           </Field>
 
-          <div className="space-y-3 rounded-lg border border-[var(--slate-700)] bg-[var(--slate-950)]/60 p-4">
-            <p className="text-sm font-medium text-[var(--slate-200)]">
-              Quelle formule vous intéresse ?
-            </p>
-            <p className="text-xs text-[var(--slate-500)]">
-              Choisissez l&apos;écrit, l&apos;oral, ou les deux. Rien n&apos;est définitif —
-              vous pourrez en discuter avec notre équipe.
-            </p>
-
-            <Field label="Expression Écrite">
-              <select
-                value={form.desired_plan_ee}
-                onChange={(e) => set("desired_plan_ee", e.target.value)}
-                className={inputCls}
-              >
-                <option value="">Aucun pour le moment</option>
-                {Object.entries(EE_PLANS).map(([key, v]) => (
-                  <option key={key} value={key}>{planLabel(v)}</option>
-                ))}
-              </select>
-            </Field>
-
-            <Field label="Expression Orale">
-              <select
-                value={form.desired_plan_eo}
-                onChange={(e) => set("desired_plan_eo", e.target.value)}
-                className={inputCls}
-              >
-                <option value="">Aucun pour le moment</option>
-                {Object.entries(EO_PLANS).map(([key, v]) => (
-                  <option key={key} value={key}>{planLabel(v)}</option>
-                ))}
-              </select>
-            </Field>
-
-            {noPlanChosen && (
-              <p className="text-xs text-[var(--slate-500)]">
-                Vous pouvez aussi laisser ce choix à plus tard.
-              </p>
-            )}
-          </div>
-
-          <Field label="Votre objectif (optionnel)">
-            <textarea
-              rows={3}
-              value={form.message}
-              onChange={(e) => set("message", e.target.value)}
-              placeholder="Ex : je vise le NCLC 9, examen prévu en octobre."
-              className={`${inputCls} resize-none`}
+          <Field label="Mot de passe">
+            <input
+              type="password"
+              required
+              minLength={8}
+              maxLength={72}
+              autoComplete="new-password"
+              value={form.password}
+              onChange={(e) => set("password", e.target.value)}
+              placeholder="8 caractères minimum"
+              className={inputCls}
             />
           </Field>
 
+          <Field label="Confirmer le mot de passe">
+            <input
+              type="password"
+              required
+              autoComplete="new-password"
+              value={form.password_confirm}
+              onChange={(e) => set("password_confirm", e.target.value)}
+              className={inputCls}
+            />
+          </Field>
+
+          {formError && (
+            <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+              {formError}
+            </div>
+          )}
           {status === "duplicate" && (
             <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-400">
-              Une demande est déjà en cours pour cette adresse e-mail. Notre équipe
-              vous recontactera très prochainement.
+              Un compte existe déjà pour cette adresse e-mail.{" "}
+              <Link href="/login" className="font-semibold underline">
+                Connectez-vous
+              </Link>
+              .
             </div>
           )}
           {status === "error" && (
@@ -191,7 +178,7 @@ export default function InscriptionPage() {
             disabled={status === "loading"}
             className="w-full justify-center"
           >
-            Envoyer ma demande
+            Créer mon compte
           </Button>
 
           <p className="text-center text-sm text-[var(--slate-400)]">

@@ -42,8 +42,10 @@ const sections: Section[] = [
       <ul className={listCls}>
         <li>
           <strong className="text-[var(--slate-200)]">Données de compte</strong> — nom, adresse
-          e-mail, mot de passe (chiffré) et rôle (étudiant, administrateur), créés lors de
-          l&apos;inscription ou de la création de votre compte par un administrateur.
+          e-mail, numéro de téléphone (facultatif), mot de passe (chiffré) et rôle (étudiant,
+          administrateur), fournis lorsque vous créez votre compte sur la page d&apos;inscription
+          ou lorsqu&apos;un administrateur le crée pour vous. Vos commandes de forfaits (référence,
+          forfaits choisis, montant, statut du paiement) sont également conservées.
         </li>
         <li>
           <strong className="text-[var(--slate-200)]">Contenu des simulations</strong> — vos

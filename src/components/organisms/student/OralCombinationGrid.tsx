@@ -5,6 +5,7 @@ import { OralCombinationCard } from "@/components/molecules/student/OralCombinat
 import { QuotaStatusBar } from "@/components/molecules/student/QuotaStatusBar";
 import { PaginationBar } from "@/components/atoms/PaginationBar";
 import type { OralCombinationWithSubmission } from "@/lib/student/queries";
+import { skillAccess } from "@/lib/student/access";
 
 const PAGE_SIZE = 30;
 
@@ -12,7 +13,7 @@ interface OralCombinationGridProps {
   combinationsWithStatus: OralCombinationWithSubmission[];
   simulationsUsed: number;
   simulationsTotal: number;
-  expiresAt: string;
+  expiresAt: string | null;
 }
 
 export function OralCombinationGrid({
@@ -23,8 +24,11 @@ export function OralCombinationGrid({
 }: OralCombinationGridProps) {
   const [page, setPage] = useState(1);
 
-  const isExpired = new Date(expiresAt) < new Date();
-  const quotaExceeded = isExpired || simulationsUsed >= simulationsTotal;
+  const access = skillAccess({
+    quota: simulationsTotal,
+    remaining: simulationsTotal - simulationsUsed,
+    expiresAt,
+  });
 
   // Only show unattempted + in-progress combinations; completed ones live in Historique & Progrès
   const active = combinationsWithStatus.filter(
@@ -44,8 +48,7 @@ export function OralCombinationGrid({
             key={combination.id}
             oralCombination={combination}
             submission={submission}
-            quotaExceeded={quotaExceeded}
-            expiresAt={expiresAt}
+            access={access}
           />
         ))}
       </div>

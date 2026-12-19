@@ -15,6 +15,11 @@ export interface PricingCardProps {
   isSecondary?: boolean;
   badge?: string;
   accent?: "purple" | "amber";
+  /**
+   * Online packs: the CTA opens sign-up (plans are then ordered from the
+   * student space). Without it, the CTA opens WhatsApp (in-person formations).
+   */
+  signupHref?: string;
 }
 
 const CheckIcon = () => (
@@ -43,8 +48,14 @@ export function PricingCard({
   isSecondary = false,
   badge,
   accent,
+  signupHref,
 }: PricingCardProps) {
   function handlePlanSelection() {
+    if (signupHref) {
+      capture("pricing_cta_clicked", { plan: name, price, target: "signup" });
+      window.location.assign(signupHref);
+      return;
+    }
     const phoneNumber = "237697443878";
     const message = encodeURIComponent(
       `Bonjour OBJECTIF 4C2, je souhaite souscrire au *${name}* (${price} F CFA) pour commencer mes simulations d'expression écrite du TCF Canada. Veuillez m'indiquer la procédure d'activation.`

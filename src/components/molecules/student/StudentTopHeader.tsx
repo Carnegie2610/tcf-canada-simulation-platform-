@@ -19,7 +19,8 @@ interface StudentTopHeaderProps {
   eeTotal: number;
   eoUsed: number;
   eoTotal: number;
-  expiresAt: string;
+  /** NULL when the student has no pack yet. */
+  expiresAt: string | null;
 }
 
 const navItems = [
@@ -30,16 +31,19 @@ const navItems = [
   { label: "EO", href: "/dashboard/expression-orale" },
   { label: "Historique & Progrès", href: "/dashboard/history" },
   { label: "Ressources", href: "/dashboard/library" },
+  { label: "Forfaits", href: "/dashboard/plans" },
   { label: "Mon compte", href: "/dashboard/billing" },
 ];
 
-function computeDaysLeft(expiresAt: string): number {
+function computeDaysLeft(expiresAt: string | null): number {
+  if (!expiresAt) return 0;
   const expiry = new Date(expiresAt).getTime();
   const diff = expiry - Date.now();
   return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
 }
 
-function formatExpiryFull(expiresAt: string): string {
+function formatExpiryFull(expiresAt: string | null): string {
+  if (!expiresAt) return "";
   return new Intl.DateTimeFormat("fr-FR", {
     timeZone: APP_TIME_ZONE,
     weekday: "long",
@@ -100,7 +104,7 @@ export function StudentTopHeader({
             ee_simulations_remaining: number;
             eo_simulations_quota: number;
             eo_simulations_remaining: number;
-            expires_at: string;
+            expires_at: string | null;
           };
           setEeTotal(row.ee_simulations_quota);
           setEeUsed(row.ee_simulations_quota - row.ee_simulations_remaining);
@@ -183,7 +187,15 @@ export function StudentTopHeader({
 
       {/* Right: Live badges + user dropdown */}
       <div className="flex items-center gap-2">
-        {/* Expiry badge — full on desktop, short on mobile */}
+        {/* Expiry badge — full on desktop, short on mobile. No pack yet → link to the plans. */}
+        {!expiryStr ? (
+          <Link
+            href="/dashboard/plans"
+            className="rounded border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-400 hover:bg-amber-500/25"
+          >
+            🔒 <span className="hidden sm:inline">Choisir un forfait</span><span className="sm:hidden">Forfait</span>
+          </Link>
+        ) : (
         <span
           className={`rounded border px-2.5 py-1 text-xs font-medium inline-flex items-center gap-1.5 ${daysBadgeClass}`}
           title={`Expire le ${expiryFull}`}
@@ -191,6 +203,7 @@ export function StudentTopHeader({
           <span className="hidden lg:inline">🕒 Expire le {expiryFull} ({daysLeft}&nbsp;j. restants)</span>
           <span className="lg:hidden">{daysLeft}&nbsp;j. restants</span>
         </span>
+        )}
 
         {/* Simulations counter badges — EE and EO tracked independently */}
         <span

@@ -25,8 +25,9 @@ export default async function AdminLayout({
     redirect("/dashboard");
   }
 
+  // Plan orders awaiting payment confirmation (replaces the old sign-up requests).
   const { count: pendingSignupCount } = await supabase
-    .from("signup_requests")
+    .from("plan_orders")
     .select("id", { count: "exact", head: true })
     .eq("status", "pending");
 
