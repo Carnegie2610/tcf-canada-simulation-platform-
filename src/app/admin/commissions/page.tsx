@@ -143,7 +143,10 @@ export default async function CommissionsAdminPage() {
   // the failure as an error ticket.
   let payoutOverview: PayoutOverview | null = null;
   try {
-    payoutOverview = await loadPayoutOverview(adminClient, 1);
+    payoutOverview = await loadPayoutOverview(adminClient, 1, {
+      userId: user.id,
+      email: user.email ?? null,
+    });
   } catch (err) {
     const { message, stack } = describeThrown(err);
     await reportError({

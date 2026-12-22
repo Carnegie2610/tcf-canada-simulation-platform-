@@ -1,6 +1,13 @@
 import { PaginationBar } from "@/components/atoms/PaginationBar";
 import { PAYOUT_HISTORY_PAGE_SIZE, PAYOUT_METHOD_LABELS } from "@/lib/constants/payouts";
-import { formatFcfa, type PayoutHistoryRow } from "@/lib/admin/payouts";
+import {
+  RECEIPT_STATUS_LABELS,
+  formatFcfa,
+  type PayoutHistoryRow,
+  type PayoutReceiptInput,
+  type ReceiptStatus,
+} from "@/lib/admin/payouts";
+import { PayoutReceiptActions } from "@/components/molecules/admin/PayoutReceiptActions";
 import { APP_TIME_ZONE } from "@/lib/dates";
 
 interface PayoutHistoryTableProps {
@@ -8,7 +15,15 @@ interface PayoutHistoryTableProps {
   total: number;
   page: number;
   onPageChange: (page: number) => void;
+  /** Resolves to an error message, or null on success. */
+  onRespond: (payoutId: string, input: PayoutReceiptInput) => Promise<string | null>;
 }
+
+const STATUS_BADGE: Record<ReceiptStatus, string> = {
+  pending: "border-amber-600/60 bg-amber-900/20 text-amber-400",
+  received: "border-emerald-600/60 bg-emerald-900/20 text-emerald-400",
+  not_received: "border-red-600/60 bg-red-900/20 text-red-400",
+};
 
 const th =
   "px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-widest text-[var(--slate-500)]";
@@ -24,7 +39,13 @@ function formatDateTime(iso: string): string {
   });
 }
 
-export function PayoutHistoryTable({ rows, total, page, onPageChange }: PayoutHistoryTableProps) {
+export function PayoutHistoryTable({
+  rows,
+  total,
+  page,
+  onPageChange,
+  onRespond,
+}: PayoutHistoryTableProps) {
   return (
     <div className="overflow-hidden rounded-xl border border-[var(--slate-800)] bg-[var(--slate-900)]">
       <div className="border-b border-[var(--slate-800)] px-5 py-4">
@@ -46,12 +67,13 @@ export function PayoutHistoryTable({ rows, total, page, onPageChange }: PayoutHi
               <th className={th}>Référence</th>
               <th className={th}>Note</th>
               <th className={th}>Enregistré par</th>
+              <th className={th}>Réception</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-5 py-8 text-center text-sm text-[var(--slate-500)]">
+                <td colSpan={9} className="px-5 py-8 text-center text-sm text-[var(--slate-500)]">
                   Aucun règlement enregistré pour l&apos;instant.
                 </td>
               </tr>
@@ -84,6 +106,32 @@ export function PayoutHistoryTable({ rows, total, page, onPageChange }: PayoutHi
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-xs text-[var(--slate-400)]">
                     {row.created_by_name ?? "—"}
+                  </td>
+                  <td className="px-4 py-3 text-xs">
+                    <div className="space-y-2">
+                      <span
+                        className={`inline-block whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-semibold ${STATUS_BADGE[row.receipt_status]}`}
+                      >
+                        {RECEIPT_STATUS_LABELS[row.receipt_status]}
+                      </span>
+                      {row.receipt_updated_at && (
+                        <p className="whitespace-nowrap text-[10px] text-[var(--slate-500)]">
+                          {formatDateTime(row.receipt_updated_at)}
+                          {row.receipt_updated_by_name ? ` · ${row.receipt_updated_by_name}` : ""}
+                        </p>
+                      )}
+                      {row.receipt_comment && (
+                        <p className="max-w-[14rem] text-[11px] text-[var(--slate-400)]">
+                          « {row.receipt_comment} »
+                        </p>
+                      )}
+                      {row.can_respond && (
+                        <PayoutReceiptActions
+                          status={row.receipt_status}
+                          onRespond={(input) => onRespond(row.id, input)}
+                        />
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))

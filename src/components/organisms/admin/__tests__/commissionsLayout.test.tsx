@@ -6,6 +6,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const { CommissionsPage } = await import("../CommissionsPage");
+import { EMPTY_RECEIPT_SUMMARY } from "@/lib/admin/payouts";
 const { CommissionPayoutPanel } = await import("../CommissionPayoutPanel");
 
 const initialData = {
@@ -63,6 +64,7 @@ describe("commissions page layout", () => {
             paymentIds: ["a", "b"],
             oldestUnsettledAt: "2026-12-07T08:10:03.095Z",
           },
+          receipts: EMPTY_RECEIPT_SUMMARY,
           history: [],
           historyTotal: 1,
           historyPage: 1,

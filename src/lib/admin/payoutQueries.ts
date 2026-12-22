@@ -1,7 +1,11 @@
 import type { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   computeOutstanding,
+  computeReceiptSummary,
   toPayoutHistoryRows,
+  toReceiptSummaryRows,
+  type PayoutViewer,
+  type ReceiptSummary,
   toPayoutPaymentRows,
   type PayoutHistoryRow,
   type PayoutOverview,
@@ -37,15 +41,40 @@ async function fetchUnsettledPayments(admin: AdminClient): Promise<PayoutPayment
   }
 }
 
+/** Payouts the payee hasn't confirmed yet (pending or reported "not received"). */
+async function fetchReceiptSummary(
+  admin: AdminClient,
+  viewer: PayoutViewer | null
+): Promise<ReceiptSummary> {
+  const rows = [];
+  for (let from = 0; ; from += FETCH_CHUNK) {
+    const { data, error } = await admin
+      .from("commission_payouts")
+      .select("amount, payee_email, created_by, receipt_status")
+      .neq("receipt_status", "received")
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + FETCH_CHUNK - 1);
+
+    if (error) throw new Error(`receipt_summary_query_failed: ${error.message}`);
+    const chunk: unknown[] = data ?? [];
+    rows.push(...toReceiptSummaryRows(chunk));
+    if (chunk.length < FETCH_CHUNK) return computeReceiptSummary(rows, viewer);
+  }
+}
+
 async function fetchPayoutHistory(
   admin: AdminClient,
-  page: number
+  page: number,
+  viewer: PayoutViewer | null
 ): Promise<{ rows: PayoutHistoryRow[]; total: number }> {
   const from = (page - 1) * PAYOUT_HISTORY_PAGE_SIZE;
   const { data, error, count } = await admin
     .from("commission_payouts")
     .select(
-      "id, created_at, amount, eo_amount, ee_amount, payment_count, payee_email, payment_method, transaction_reference, note, period_start, period_end, creator:profiles(full_name)",
+      "id, created_at, amount, eo_amount, ee_amount, payment_count, payee_email, payment_method, transaction_reference, note, period_start, period_end, created_by, receipt_status, receipt_comment, receipt_updated_at, " +
+        "creator:profiles!commission_payouts_created_by_fkey(full_name), " +
+        "responder:profiles!commission_payouts_receipt_updated_by_fkey(full_name)",
       { count: "exact" }
     )
     .order("created_at", { ascending: false })
@@ -53,18 +82,28 @@ async function fetchPayoutHistory(
 
   if (error) throw new Error(`payout_history_query_failed: ${error.message}`);
   const raw: unknown[] = data ?? [];
-  return { rows: toPayoutHistoryRows(raw), total: count ?? 0 };
+  return { rows: toPayoutHistoryRows(raw, viewer), total: count ?? 0 };
 }
 
-/** Outstanding commission + one page of payout history, for the page and the API. */
-export async function loadPayoutOverview(admin: AdminClient, page = 1): Promise<PayoutOverview> {
+/**
+ * Outstanding commission, payouts awaiting confirmation and one page of payout
+ * history, for the page and the API. `viewer` decides which rows show the
+ * "J'ai bien reçu" / "Pas reçu" buttons.
+ */
+export async function loadPayoutOverview(
+  admin: AdminClient,
+  page = 1,
+  viewer: PayoutViewer | null = null
+): Promise<PayoutOverview> {
   const safePage = Number.isInteger(page) && page > 0 ? page : 1;
-  const [payments, history] = await Promise.all([
+  const [payments, receipts, history] = await Promise.all([
     fetchUnsettledPayments(admin),
-    fetchPayoutHistory(admin, safePage),
+    fetchReceiptSummary(admin, viewer),
+    fetchPayoutHistory(admin, safePage, viewer),
   ]);
   return {
     outstanding: computeOutstanding(payments),
+    receipts,
     history: history.rows,
     historyTotal: history.total,
     historyPage: safePage,

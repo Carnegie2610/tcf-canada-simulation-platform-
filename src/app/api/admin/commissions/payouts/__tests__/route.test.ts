@@ -24,6 +24,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 
 const overview = {
   outstanding: { eoAmount: 0, eeAmount: 0, total: 0, paymentCount: 0, paymentIds: [], oldestUnsettledAt: null },
+  receipts: { pendingAmount: 0, pendingCount: 0, notReceivedAmount: 0, notReceivedCount: 0, awaitingViewerCount: 0 },
   history: [],
   historyTotal: 1,
   historyPage: 1,
@@ -85,13 +86,13 @@ describe("/api/admin/commissions/payouts", () => {
   it("GET returns the overview for the requested page", async () => {
     const res = await GET(new NextRequest(`${URL_BASE}?page=3`));
     expect(res.status).toBe(200);
-    expect(loadPayoutOverview).toHaveBeenCalledWith(expect.anything(), 3);
+    expect(loadPayoutOverview).toHaveBeenCalledWith(expect.anything(), 3, { userId: "admin-1", email: null });
     expect(await res.json()).toEqual(overview);
   });
 
   it("GET falls back to page 1 for a bad page param", async () => {
     await GET(new NextRequest(`${URL_BASE}?page=-2`));
-    expect(loadPayoutOverview).toHaveBeenCalledWith(expect.anything(), 1);
+    expect(loadPayoutOverview).toHaveBeenCalledWith(expect.anything(), 1, { userId: "admin-1", email: null });
   });
 
   it("POST rejects malformed JSON and invalid bodies with 400", async () => {

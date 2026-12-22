@@ -85,6 +85,150 @@ export const SettleCommissionsSchema = z.object({
 
 export type SettleCommissionsInput = z.infer<typeof SettleCommissionsSchema>;
 
+export const RECEIPT_STATUSES = ["pending", "received", "not_received"] as const;
+export type ReceiptStatus = (typeof RECEIPT_STATUSES)[number];
+
+export const RECEIPT_STATUS_LABELS: Record<ReceiptStatus, string> = {
+  pending: "En attente de confirmation",
+  received: "Reçu",
+  not_received: "Signalé non reçu",
+};
+
+/** The signed-in super admin looking at the page. */
+export interface PayoutViewer {
+  userId: string;
+  email: string | null;
+}
+
+/**
+ * Only the person who receives the money may answer: their sign-in email must be
+ * the payee email, and they must not be the admin who recorded the payout.
+ * A "received" payout is final; a "not received" one can still turn into "received".
+ * respond_to_payout() enforces the same rule in the database.
+ */
+export function canRespondToPayout(
+  payout: { payee_email: string; created_by: string | null; receipt_status: ReceiptStatus },
+  viewer: PayoutViewer | null
+): boolean {
+  if (!viewer?.email) return false;
+  if (payout.receipt_status === "received") return false;
+  if (payout.created_by === viewer.userId) return false;
+  return viewer.email.trim().toLowerCase() === payout.payee_email.trim().toLowerCase();
+}
+
+/** Body of POST /api/admin/commissions/payouts/[id]/receipt. */
+export const PayoutReceiptSchema = z.discriminatedUnion("status", [
+  z.object({
+    status: z.literal("received"),
+    comment: z.string().trim().max(500).optional(),
+  }),
+  z.object({
+    status: z.literal("not_received"),
+    comment: z.string().trim().min(1).max(500),
+  }),
+]);
+
+export type PayoutReceiptInput = z.infer<typeof PayoutReceiptSchema>;
+
+export type ReceiptErrorCode =
+  | "not_payee"
+  | "already_answered"
+  | "payout_not_found"
+  | "comment_required"
+  | "forbidden"
+  | "unknown";
+
+/** Maps respond_to_payout() failures to an HTTP status, a stable code and a French message. */
+export function mapReceiptError(message: string | undefined): {
+  status: number;
+  code: ReceiptErrorCode;
+  error: string;
+} {
+  if (message?.includes("not_payee")) {
+    return {
+      status: 403,
+      code: "not_payee",
+      error: "Seul le destinataire du paiement peut confirmer sa réception.",
+    };
+  }
+  if (message?.includes("already_answered")) {
+    return { status: 409, code: "already_answered", error: "Ce paiement a déjà reçu une réponse." };
+  }
+  if (message?.includes("payout_not_found")) {
+    return { status: 404, code: "payout_not_found", error: "Règlement introuvable." };
+  }
+  if (message?.includes("comment_required")) {
+    return {
+      status: 400,
+      code: "comment_required",
+      error: "Expliquez ce qui ne va pas (montant, référence…).",
+    };
+  }
+  if (message?.includes("forbidden")) {
+    return { status: 403, code: "forbidden", error: "Action réservée au super administrateur." };
+  }
+  return { status: 500, code: "unknown", error: "La réponse n'a pas pu être enregistrée." };
+}
+
+/** Totals of payouts still awaiting the payee's answer, for the "Montant à régler" card. */
+export interface ReceiptSummary {
+  pendingAmount: number;
+  pendingCount: number;
+  notReceivedAmount: number;
+  notReceivedCount: number;
+  /** Payouts the current viewer is expected to answer. */
+  awaitingViewerCount: number;
+}
+
+export const EMPTY_RECEIPT_SUMMARY: ReceiptSummary = {
+  pendingAmount: 0,
+  pendingCount: 0,
+  notReceivedAmount: 0,
+  notReceivedCount: 0,
+  awaitingViewerCount: 0,
+};
+
+export interface ReceiptSummaryRow {
+  amount: number;
+  payee_email: string;
+  created_by: string | null;
+  receipt_status: ReceiptStatus;
+}
+
+export function computeReceiptSummary(
+  rows: readonly ReceiptSummaryRow[],
+  viewer: PayoutViewer | null
+): ReceiptSummary {
+  const summary = { ...EMPTY_RECEIPT_SUMMARY };
+  for (const row of rows) {
+    if (row.receipt_status === "pending") {
+      summary.pendingAmount += row.amount;
+      summary.pendingCount += 1;
+    } else if (row.receipt_status === "not_received") {
+      summary.notReceivedAmount += row.amount;
+      summary.notReceivedCount += 1;
+    }
+    if (canRespondToPayout(row, viewer)) summary.awaitingViewerCount += 1;
+  }
+  return summary;
+}
+
+const ReceiptSummaryDbRowSchema = z.object({
+  amount: z.union([z.number(), z.string()]).transform((v) => Number(v)),
+  payee_email: z.string(),
+  created_by: z.string().nullable(),
+  receipt_status: z.enum(RECEIPT_STATUSES),
+});
+
+export function toReceiptSummaryRows(raw: readonly unknown[]): ReceiptSummaryRow[] {
+  const rows: ReceiptSummaryRow[] = [];
+  for (const item of raw) {
+    const parsed = ReceiptSummaryDbRowSchema.safeParse(item);
+    if (parsed.success) rows.push(parsed.data);
+  }
+  return rows;
+}
+
 /** A row of the "Historique des règlements" table. */
 export interface PayoutHistoryRow {
   id: string;
@@ -99,18 +243,34 @@ export interface PayoutHistoryRow {
   note: string | null;
   period_start: string;
   period_end: string;
+  created_by: string | null;
   created_by_name: string | null;
+  receipt_status: ReceiptStatus;
+  receipt_comment: string | null;
+  receipt_updated_at: string | null;
+  receipt_updated_by_name: string | null;
+  /** True when the current viewer may click "J'ai bien reçu" / "Pas reçu". */
+  can_respond: boolean;
 }
 
 /** Outstanding commission + one page of payout history (page props and GET response). */
 export interface PayoutOverview {
   outstanding: OutstandingCommission;
+  receipts: ReceiptSummary;
   history: PayoutHistoryRow[];
   historyTotal: number;
   historyPage: number;
 }
 
 const numeric = z.union([z.number(), z.string()]).transform((v) => Number(v));
+
+const ProfileEmbedSchema = z
+  .union([
+    z.object({ full_name: z.string().nullable() }),
+    z.array(z.object({ full_name: z.string().nullable() })),
+  ])
+  .nullable()
+  .optional();
 
 /** Validates a commission_payouts row (with its `creator:profiles(full_name)` embed). */
 const PayoutDbRowSchema = z.object({
@@ -126,24 +286,35 @@ const PayoutDbRowSchema = z.object({
   note: z.string().nullable(),
   period_start: z.string(),
   period_end: z.string(),
-  creator: z
-    .union([
-      z.object({ full_name: z.string().nullable() }),
-      z.array(z.object({ full_name: z.string().nullable() })),
-    ])
-    .nullable()
-    .optional(),
+  created_by: z.string().nullable(),
+  receipt_status: z.enum(RECEIPT_STATUSES),
+  receipt_comment: z.string().nullable(),
+  receipt_updated_at: z.string().nullable(),
+  creator: ProfileEmbedSchema,
+  responder: ProfileEmbedSchema,
 });
 
+function embedName(embed: z.infer<typeof ProfileEmbedSchema>): string | null {
+  const row = Array.isArray(embed) ? embed[0] : embed;
+  return row?.full_name ?? null;
+}
+
 /** Maps raw rows from Supabase to history rows, dropping any row that doesn't validate. */
-export function toPayoutHistoryRows(raw: readonly unknown[]): PayoutHistoryRow[] {
+export function toPayoutHistoryRows(
+  raw: readonly unknown[],
+  viewer: PayoutViewer | null = null
+): PayoutHistoryRow[] {
   const rows: PayoutHistoryRow[] = [];
   for (const item of raw) {
     const parsed = PayoutDbRowSchema.safeParse(item);
     if (!parsed.success) continue;
-    const { creator, ...rest } = parsed.data;
-    const creatorRow = Array.isArray(creator) ? creator[0] : creator;
-    rows.push({ ...rest, created_by_name: creatorRow?.full_name ?? null });
+    const { creator, responder, ...rest } = parsed.data;
+    rows.push({
+      ...rest,
+      created_by_name: embedName(creator),
+      receipt_updated_by_name: embedName(responder),
+      can_respond: canRespondToPayout(rest, viewer),
+    });
   }
   return rows;
 }

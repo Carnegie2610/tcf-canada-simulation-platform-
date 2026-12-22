@@ -16,7 +16,10 @@ async function GETHandler(request: NextRequest) {
   const page = Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1;
 
   try {
-    const overview = await loadPayoutOverview(createSupabaseAdminClient(), page);
+    const overview = await loadPayoutOverview(createSupabaseAdminClient(), page, {
+      userId: auth.userId,
+      email: auth.email,
+    });
     return NextResponse.json(overview);
   } catch (err) {
     const message = err instanceof Error ? err.message : "payout_overview_failed";
@@ -68,7 +71,7 @@ async function POSTHandler(request: NextRequest) {
 
   // Return the refreshed overview so the card and history update in one round trip.
   try {
-    const overview = await loadPayoutOverview(admin, 1);
+    const overview = await loadPayoutOverview(admin, 1, { userId: auth.userId, email: auth.email });
     return NextResponse.json({ payout: data as unknown, ...overview }, { status: 201 });
   } catch {
     // The payout itself succeeded; the client will refetch.

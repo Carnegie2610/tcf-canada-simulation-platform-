@@ -4,7 +4,12 @@ import { useCallback, useState } from "react";
 import { Spinner } from "@/components/atoms/Loader";
 import { SettlePayoutModal } from "@/components/molecules/admin/SettlePayoutModal";
 import { PayoutHistoryTable } from "@/components/molecules/admin/PayoutHistoryTable";
-import { describeOutstandingPeriod, formatFcfa, type PayoutOverview } from "@/lib/admin/payouts";
+import {
+  describeOutstandingPeriod,
+  formatFcfa,
+  type PayoutOverview,
+  type PayoutReceiptInput,
+} from "@/lib/admin/payouts";
 
 interface CommissionPayoutPanelProps {
   initialOverview: PayoutOverview;
@@ -21,7 +26,10 @@ export function CommissionPayoutPanel({ initialOverview }: CommissionPayoutPanel
   const [modalOpen, setModalOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [historyOpen, setHistoryOpen] = useState(false);
+  // Open straight away when the viewer has payouts to confirm.
+  const [historyOpen, setHistoryOpen] = useState(
+    initialOverview.receipts.awaitingViewerCount > 0
+  );
 
   const refresh = useCallback(async (page: number): Promise<PayoutOverview | null> => {
     setLoading(true);
@@ -59,7 +67,39 @@ export function CommissionPayoutPanel({ initialOverview }: CommissionPayoutPanel
     setNotice(`Règlement de ${formatFcfa(paid)} enregistré.`);
   }
 
-  const { outstanding } = overview;
+  async function handleRespond(payoutId: string, input: PayoutReceiptInput): Promise<string | null> {
+    try {
+      const res = await fetch(
+        `/api/admin/commissions/payouts/${payoutId}/receipt?page=${overview.historyPage}`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(input),
+        }
+      );
+      const json: unknown = await res.json().catch(() => null);
+      if (!res.ok) {
+        const message =
+          typeof json === "object" && json !== null && "error" in json && typeof json.error === "string"
+            ? json.error
+            : "La réponse n'a pas pu être enregistrée.";
+        // Someone else may have answered meanwhile: show the current state.
+        if (res.status === 409) await refresh(overview.historyPage);
+        return message;
+      }
+      if (typeof json === "object" && json !== null && "outstanding" in json) {
+        setOverview(json as PayoutOverview);
+      } else {
+        await refresh(overview.historyPage);
+      }
+      setNotice(input.status === "received" ? "Réception confirmée." : "Problème signalé.");
+      return null;
+    } catch {
+      return "Connexion impossible. Vérifiez votre réseau.";
+    }
+  }
+
+  const { outstanding, receipts } = overview;
   const isUpToDate = outstanding.total <= 0;
 
   return (
@@ -100,6 +140,18 @@ export function CommissionPayoutPanel({ initialOverview }: CommissionPayoutPanel
             <p className="text-xs font-medium text-[var(--slate-400)]">
               {describeOutstandingPeriod(outstanding.paymentCount, outstanding.oldestUnsettledAt)}
             </p>
+            {receipts.pendingCount > 0 && (
+              <p className="text-xs font-medium tabular-nums text-amber-400">
+                En attente de confirmation : {formatFcfa(receipts.pendingAmount)} ({receipts.pendingCount}{" "}
+                règlement{receipts.pendingCount > 1 ? "s" : ""})
+              </p>
+            )}
+            {receipts.notReceivedCount > 0 && (
+              <p className="text-xs font-semibold tabular-nums text-red-400">
+                Signalé non reçu : {formatFcfa(receipts.notReceivedAmount)} ({receipts.notReceivedCount}{" "}
+                règlement{receipts.notReceivedCount > 1 ? "s" : ""})
+              </p>
+            )}
           </div>
 
           <div className="flex flex-col items-start gap-2 md:items-end lg:items-start">
@@ -125,6 +177,16 @@ export function CommissionPayoutPanel({ initialOverview }: CommissionPayoutPanel
       </section>
 
       <div className="space-y-4 lg:col-span-2">
+        {receipts.awaitingViewerCount > 0 && (
+          <div
+            role="status"
+            className="rounded-xl border border-amber-600/60 bg-amber-950/20 px-5 py-3 text-sm text-amber-300"
+          >
+            {receipts.awaitingViewerCount === 1
+              ? "Un paiement vous a été envoyé : vérifiez votre compte puis confirmez sa réception ci-dessous."
+              : `${receipts.awaitingViewerCount} paiements vous ont été envoyés : vérifiez votre compte puis confirmez leur réception ci-dessous.`}
+          </div>
+        )}
         <button
           type="button"
           onClick={() => setHistoryOpen((o) => !o)}
@@ -141,6 +203,7 @@ export function CommissionPayoutPanel({ initialOverview }: CommissionPayoutPanel
             total={overview.historyTotal}
             page={overview.historyPage}
             onPageChange={(p) => void refresh(p)}
+            onRespond={handleRespond}
           />
         )}
       </div>

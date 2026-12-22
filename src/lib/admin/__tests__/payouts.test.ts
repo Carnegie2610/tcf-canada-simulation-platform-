@@ -8,6 +8,11 @@ import {
   SettleCommissionsSchema,
   toPayoutHistoryRows,
   toPayoutPaymentRows,
+  canRespondToPayout,
+  computeReceiptSummary,
+  mapReceiptError,
+  PayoutReceiptSchema,
+  toReceiptSummaryRows,
   type PayoutPaymentRow,
 } from "@/lib/admin/payouts";
 import { DEVELOPER_PAYOUT_EMAIL } from "@/lib/constants/payouts";
@@ -184,6 +189,10 @@ describe("toPayoutHistoryRows", () => {
     note: null,
     period_start: "2026-12-01T09:00:00.000Z",
     period_end: "2026-12-02T12:00:00.000Z",
+    created_by: "admin-1",
+    receipt_status: "pending",
+    receipt_comment: null,
+    receipt_updated_at: null,
   };
 
   it("coerces numeric strings and reads the creator embed (object or array)", () => {
@@ -254,5 +263,109 @@ describe("mapSettleError", () => {
     expect(mapSettleError("forbidden").status).toBe(403);
     expect(mapSettleError("connection reset")).toMatchObject({ status: 500, code: "unknown" });
     expect(mapSettleError(undefined).status).toBe(500);
+  });
+});
+
+describe("canRespondToPayout", () => {
+  const payout = {
+    payee_email: DEVELOPER_PAYOUT_EMAIL,
+    created_by: "admin-1",
+    receipt_status: "pending" as const,
+  };
+  const payee = { userId: "dev-1", email: DEVELOPER_PAYOUT_EMAIL.toUpperCase() };
+
+  it("lets the payee (other super admin) answer, ignoring email case", () => {
+    expect(canRespondToPayout(payout, payee)).toBe(true);
+  });
+
+  it("never lets the admin who recorded the payout confirm it", () => {
+    expect(canRespondToPayout(payout, { userId: "admin-1", email: DEVELOPER_PAYOUT_EMAIL })).toBe(false);
+  });
+
+  it("refuses someone who is not the payee, or has no email", () => {
+    expect(canRespondToPayout(payout, { userId: "x", email: "other@example.com" })).toBe(false);
+    expect(canRespondToPayout(payout, { userId: "x", email: null })).toBe(false);
+    expect(canRespondToPayout(payout, null)).toBe(false);
+  });
+
+  it("treats 'received' as final but lets 'not received' become 'received'", () => {
+    expect(canRespondToPayout({ ...payout, receipt_status: "received" }, payee)).toBe(false);
+    expect(canRespondToPayout({ ...payout, receipt_status: "not_received" }, payee)).toBe(true);
+  });
+});
+
+describe("computeReceiptSummary", () => {
+  it("sums pending and not-received payouts and counts what the viewer must answer", () => {
+    const rows = toReceiptSummaryRows([
+      { amount: "5000", payee_email: DEVELOPER_PAYOUT_EMAIL, created_by: "admin-1", receipt_status: "pending" },
+      { amount: 2000, payee_email: DEVELOPER_PAYOUT_EMAIL, created_by: "admin-1", receipt_status: "pending" },
+      { amount: 700, payee_email: DEVELOPER_PAYOUT_EMAIL, created_by: "admin-1", receipt_status: "not_received" },
+      { amount: 999, payee_email: DEVELOPER_PAYOUT_EMAIL, created_by: "admin-1", receipt_status: "received" },
+      { amount: 1, payee_email: DEVELOPER_PAYOUT_EMAIL, created_by: null, receipt_status: "bogus" },
+    ]);
+    expect(rows).toHaveLength(4);
+    const summary = computeReceiptSummary(rows, { userId: "dev-1", email: DEVELOPER_PAYOUT_EMAIL });
+    expect(summary).toEqual({
+      pendingAmount: 7000,
+      pendingCount: 2,
+      notReceivedAmount: 700,
+      notReceivedCount: 1,
+      awaitingViewerCount: 3,
+    });
+    expect(computeReceiptSummary(rows, { userId: "admin-1", email: DEVELOPER_PAYOUT_EMAIL }).awaitingViewerCount).toBe(0);
+  });
+});
+
+describe("toPayoutHistoryRows receipt fields", () => {
+  const raw = {
+    id: ID.payout,
+    created_at: "2026-12-07T10:00:00.000Z",
+    amount: 5250,
+    eo_amount: 2100,
+    ee_amount: 3150,
+    payment_count: 4,
+    payee_email: DEVELOPER_PAYOUT_EMAIL,
+    payment_method: "orange_money",
+    transaction_reference: "OM-123",
+    note: null,
+    period_start: "2026-12-01T09:00:00.000Z",
+    period_end: "2026-12-02T12:00:00.000Z",
+    created_by: "admin-1",
+    receipt_status: "not_received",
+    receipt_comment: "Rien reçu",
+    receipt_updated_at: "2026-12-08T10:00:00.000Z",
+    creator: { full_name: "Admin" },
+    responder: [{ full_name: "Dev" }],
+  };
+
+  it("maps the responder name and the viewer's can_respond flag", () => {
+    const [asPayee] = toPayoutHistoryRows([raw], { userId: "dev-1", email: DEVELOPER_PAYOUT_EMAIL });
+    expect(asPayee.receipt_updated_by_name).toBe("Dev");
+    expect(asPayee.can_respond).toBe(true);
+    const [asPayer] = toPayoutHistoryRows([raw], { userId: "admin-1", email: DEVELOPER_PAYOUT_EMAIL });
+    expect(asPayer.can_respond).toBe(false);
+    const [anonymous] = toPayoutHistoryRows([raw]);
+    expect(anonymous.can_respond).toBe(false);
+  });
+});
+
+describe("PayoutReceiptSchema", () => {
+  it("requires a comment for 'not_received' only", () => {
+    expect(PayoutReceiptSchema.safeParse({ status: "received" }).success).toBe(true);
+    expect(PayoutReceiptSchema.safeParse({ status: "not_received" }).success).toBe(false);
+    expect(PayoutReceiptSchema.safeParse({ status: "not_received", comment: "   " }).success).toBe(false);
+    expect(PayoutReceiptSchema.safeParse({ status: "not_received", comment: "Rien" }).success).toBe(true);
+    expect(PayoutReceiptSchema.safeParse({ status: "pending" }).success).toBe(false);
+  });
+});
+
+describe("mapReceiptError", () => {
+  it("maps database errors to stable codes", () => {
+    expect(mapReceiptError("not_payee").status).toBe(403);
+    expect(mapReceiptError("already_answered").status).toBe(409);
+    expect(mapReceiptError("payout_not_found").status).toBe(404);
+    expect(mapReceiptError("comment_required").status).toBe(400);
+    expect(mapReceiptError("forbidden").code).toBe("forbidden");
+    expect(mapReceiptError("boom").status).toBe(500);
   });
 });
