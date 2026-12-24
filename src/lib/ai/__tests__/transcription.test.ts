@@ -33,4 +33,33 @@ describe("callTranscription errors", () => {
     respond(400, "<html>");
     await expect(run()).rejects.toThrow(/^transcription_request_failed:400$/);
   });
+
+  it("retries audio rejected with a 400 on whisper-1", async () => {
+    const sent: FormData[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: { body: FormData }) => {
+        sent.push(init.body);
+        return sent.length === 1
+          ? new Response("{}", { status: 400 })
+          : new Response(JSON.stringify({ text: "Bonjour" }), { status: 200 });
+      })
+    );
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    const result = await callTranscription(
+      new Blob(["x"], { type: "audio/webm;codecs=opus" }),
+      "task-1.webm"
+    );
+
+    expect(result).toMatchObject({ text: "Bonjour", model: "whisper-1" });
+    expect(sent.map((f) => f.get("model"))).toEqual(["gpt-4o-mini-transcribe", "whisper-1"]);
+    expect((sent[1].get("file") as File).type).toBe("audio/webm");
+  });
+
+  it("does not retry other failures", async () => {
+    respond(500, "");
+    await expect(run()).rejects.toThrow(/^transcription_request_failed:500$/);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
 });

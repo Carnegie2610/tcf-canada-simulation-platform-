@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { OralTaskEval } from "@/lib/schemas";
 import type { OralCombination } from "@/lib/admin/types";
 import { APP_TIME_ZONE } from "@/lib/dates";
+import { isChunkLoadError, isConnectionError, reportClientError } from "@/lib/logging/clientReporter";
 
 interface OralResultViewProps {
   oralCombinationTitle: string;
@@ -338,6 +339,7 @@ export function OralResultView({
   const [activeTab, setActiveTab] = useState<1 | 2 | 3>(1);
   const [showModal, setShowModal] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState(false);
 
   const tasks = [
     { key: 1 as const, label: "Tâche 1", task: task1, duration: speakingDurationSeconds1 },
@@ -355,6 +357,7 @@ export function OralResultView({
 
   async function handleDownloadPdf() {
     setIsDownloadingPdf(true);
+    setPdfError(false);
     try {
       const [{ pdf }, { OralPdfDocument }] = await Promise.all([
         import("@react-pdf/renderer"),
@@ -385,6 +388,12 @@ export function OralResultView({
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
+    } catch (err) {
+      setPdfError(true);
+      // The PDF code is downloaded on click: a dropped connection is not a bug.
+      if (!isChunkLoadError(err) && !isConnectionError(err)) {
+        reportClientError({ error: err, kind: "error" });
+      }
     } finally {
       setIsDownloadingPdf(false);
     }
@@ -422,6 +431,12 @@ export function OralResultView({
           {isDownloadingPdf ? "Génération du PDF…" : "📥 Télécharger le PDF"}
         </button>
       </div>
+
+      {pdfError && (
+        <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">
+          Le PDF n&apos;a pas pu être généré. Vérifiez votre connexion, rechargez la page, puis réessayez.
+        </p>
+      )}
 
       {/* Score summary card */}
       <div className="rounded-2xl border border-[var(--slate-800)] bg-[var(--slate-900)]/60 p-6">

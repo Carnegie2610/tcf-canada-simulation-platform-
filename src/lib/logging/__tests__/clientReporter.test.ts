@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   buildClientErrorReport,
   createClientErrorDeduper,
+  isChunkLoadError,
+  isConnectionError,
   shouldIgnoreClientError,
 } from "../clientReporter";
 import { ClientErrorReportSchema, ERROR_LIMITS } from "../errorTickets";
@@ -15,9 +17,41 @@ describe("shouldIgnoreClientError", () => {
     expect(shouldIgnoreClientError("   ")).toBe(true);
   });
 
+  it("ignores scripts injected by browsers, but not similar errors of ours", () => {
+    expect(shouldIgnoreClientError("Can't find variable: EmptyRanges")).toBe(true);
+    expect(shouldIgnoreClientError("swbrowser is not defined")).toBe(true);
+    expect(shouldIgnoreClientError("xbrowser is not defined")).toBe(true);
+    expect(shouldIgnoreClientError("browser is not defined")).toBe(false);
+  });
+
+  it("still files an unhandled network failure: it means a missing catch", () => {
+    expect(shouldIgnoreClientError("Failed to fetch")).toBe(false);
+  });
+
   it("keeps real errors", () => {
     expect(shouldIgnoreClientError("Cannot read properties of undefined (reading 'map')")).toBe(false);
     expect(shouldIgnoreClientError("x is not defined", "https://objectif4c2.com/_next/app.js")).toBe(false);
+  });
+});
+
+describe("isConnectionError / isChunkLoadError", () => {
+  it("recognises each browser's wording", () => {
+    for (const m of [
+      "Failed to fetch",
+      "Load failed",
+      "network error",
+      "NetworkError when attempting to fetch resource.",
+      "Error in input stream",
+      "Connection closed.",
+    ]) {
+      expect(isConnectionError(new TypeError(m))).toBe(true);
+    }
+    expect(isConnectionError(new Error("Failed to fetch exam 12: bad id"))).toBe(false);
+  });
+
+  it("recognises a script that could not be downloaded", () => {
+    expect(isChunkLoadError(new Error("Failed to load chunk /_next/static/chunks/a.js from module 1"))).toBe(true);
+    expect(isChunkLoadError(new Error("Cannot read properties of null"))).toBe(false);
   });
 });
 

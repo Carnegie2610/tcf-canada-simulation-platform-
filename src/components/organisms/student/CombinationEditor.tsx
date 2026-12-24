@@ -7,6 +7,7 @@ import { SubmissionGate } from "@/components/organisms/student/SubmissionGate";
 import { AiLoadingHub } from "@/components/organisms/student/AiLoadingHub";
 import type { Combination } from "@/lib/admin/types";
 import { capture } from "@/lib/posthog";
+import { saveDraft, submitAttempt } from "@/lib/student/submitAttempt";
 
 interface CombinationEditorProps {
   combination: Combination;
@@ -100,6 +101,8 @@ export function CombinationEditor({
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [showAiHub, setShowAiHub] = useState(false);
   const [aiError, setAiError] = useState(false);
+  const [submitFailed, setSubmitFailed] = useState(false);
+  const [quitFailed, setQuitFailed] = useState(false);
 
   const { timeLeft, isExpired } = useExamTimer(combination.global_duration);
 
@@ -140,15 +143,11 @@ export function CombinationEditor({
     if (serverSaveRef.current) clearTimeout(serverSaveRef.current);
     serverSaveRef.current = setTimeout(async () => {
       setSaveStatus("saving");
-      await fetch(`/api/student/combination-submissions/${submissionId}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          [`draft_task_${task}`]: value,
-          [`word_count_${task}`]: countWords(value),
-        }),
+      const saved = await saveDraft(`/api/student/combination-submissions/${submissionId}`, {
+        [`draft_task_${task}`]: value,
+        [`word_count_${task}`]: countWords(value),
       });
-      setSaveStatus("saved");
+      setSaveStatus(saved ? "saved" : "unsaved");
     }, 30_000);
   }
 
@@ -156,24 +155,31 @@ export function CombinationEditor({
     async (forceDrafts?: [string, string, string]) => {
       if (isLocked || isSubmitting) return;
       setIsSubmitting(true);
+      setSubmitFailed(false);
       const toSave = forceDrafts ?? draftsRef.current;
 
-      await fetch(`/api/student/combination-submissions/${submissionId}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+      const submitted = await submitAttempt(
+        `/api/student/combination-submissions/${submissionId}`,
+        {
           draft_task_1: toSave[0],
           draft_task_2: toSave[1],
           draft_task_3: toSave[2],
           word_count_1: countWords(toSave[0]),
           word_count_2: countWords(toSave[1]),
           word_count_3: countWords(toSave[2]),
-        }),
-      });
-
-      await fetch(`/api/student/combination-submissions/${submissionId}/submit`, {
-        method: "POST",
-      });
+        }
+      );
+      if (!submitted) {
+        // Keep the text on this device and let the student try again.
+        sessionStorage.setItem(
+          storageKey(submissionId),
+          JSON.stringify({ "1": toSave[0], "2": toSave[1], "3": toSave[2] })
+        );
+        setIsSubmitting(false);
+        setShowExpiredOverlay(false);
+        setSubmitFailed(true);
+        return;
+      }
 
       capture("simulation_submitted", { examType: "EE" });
       sessionStorage.removeItem(storageKey(submissionId));
@@ -184,14 +190,15 @@ export function CombinationEditor({
     [isLocked, isSubmitting, submissionId]
   );
 
-  // Show overlay on expiry, then auto-submit after 2 seconds
+  // Show overlay on expiry, then auto-submit after 2 seconds. After a failed send
+  // the student retries by hand, otherwise this would loop while offline.
   useEffect(() => {
-    if (isExpired && !isLocked) {
+    if (isExpired && !isLocked && !isSubmitting && !submitFailed) {
       setShowExpiredOverlay(true);
       const id = setTimeout(() => submitAll(), 2000);
       return () => clearTimeout(id);
     }
-  }, [isExpired, isLocked, submitAll]);
+  }, [isExpired, isLocked, isSubmitting, submitFailed, submitAll]);
 
   function handleChange(value: string) {
     const task = activeTask;
@@ -227,10 +234,17 @@ export function CombinationEditor({
   }
 
   async function handleQuit() {
+    setQuitFailed(false);
+    try {
+      const res = await fetch(`/api/student/combination-submissions/${submissionId}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("quit_failed");
+    } catch {
+      setQuitFailed(true);
+      return;
+    }
     sessionStorage.removeItem(storageKey(submissionId));
-    await fetch(`/api/student/combination-submissions/${submissionId}`, {
-      method: "DELETE",
-    });
     router.refresh();
     router.push("/dashboard/combinations");
   }
@@ -314,6 +328,48 @@ export function CombinationEditor({
           submissionId={submissionId}
           onError={() => { setShowAiHub(false); setAiError(true); }}
         />
+      )}
+
+      {/* ── SUBMIT FAILED ── */}
+      {submitFailed && (
+        <div
+          role="alertdialog"
+          aria-labelledby="submit-failed-title"
+          className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[var(--slate-950)]/95 px-6 text-center backdrop-blur-sm"
+        >
+          <p id="submit-failed-title" className="mb-3 text-2xl font-bold text-[var(--accent-red-text)]">
+            Envoi interrompu
+          </p>
+          <p className="mb-6 max-w-md text-sm text-[var(--slate-400)]">
+            Vos copies n&apos;ont pas pu être envoyées, mais votre texte est conservé sur cet appareil.
+            Ne fermez pas cette page, vérifiez votre connexion internet, puis réessayez.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            {!isExpired && (
+              <button
+                type="button"
+                onClick={() => setSubmitFailed(false)}
+                className="rounded-xl border border-[var(--slate-700)] px-5 py-2 text-sm text-[var(--slate-200)] transition-colors hover:bg-[var(--slate-800)]"
+              >
+                Revenir à ma copie
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => submitAll()}
+              className="rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
+            >
+              Réessayer l&apos;envoi
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── QUIT FAILED ── */}
+      {quitFailed && (
+        <div role="alert" className="shrink-0 border-b border-red-500/30 bg-red-500/10 px-6 py-2 text-center text-xs font-medium text-[var(--accent-red-text)]">
+          Impossible de quitter le test pour le moment. Vérifiez votre connexion, puis réessayez.
+        </div>
       )}
 
       {/* ── RECOVERY BANNER ── */}
