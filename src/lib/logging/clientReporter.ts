@@ -12,8 +12,40 @@ const IGNORED_MESSAGE_PATTERNS: readonly RegExp[] = [
   /Non-Error promise rejection captured/i,
   /AbortError/i,
   /The operation was aborted/i,
+  // Safari's own <audio controls> script, not ours.
+  /Can't find variable: EmptyRanges/,
+  // Autofill scripts injected by some Android in-app browsers.
+  /^(sw|x)browser is not defined$/,
 ];
 const IGNORED_SOURCE_PREFIXES = ["chrome-extension://", "moz-extension://", "safari-extension://", "safari-web-extension://"];
+
+/** Each browser's wording for "the connection dropped" (fetch, or a page still streaming in). */
+const CONNECTION_ERROR_PATTERNS: readonly RegExp[] = [
+  /^Failed to fetch$/i,
+  /^Load failed$/i,
+  /^network error$/i,
+  /^NetworkError when attempting to fetch resource\.?$/i,
+  /^Error in input stream$/i,
+  /^Connection closed\.?$/i,
+];
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * The visitor's connection dropped. Only use this to skip a ticket where the
+ * failure is already shown to the user: an *unhandled* one is still a bug.
+ */
+export function isConnectionError(error: unknown): boolean {
+  const message = messageOf(error).trim();
+  return CONNECTION_ERROR_PATTERNS.some((re) => re.test(message));
+}
+
+/** A script file could not be downloaded: connection lost, or replaced by a newer deploy. */
+export function isChunkLoadError(error: unknown): boolean {
+  return /Failed to load chunk|Loading chunk .+ failed/i.test(messageOf(error));
+}
 
 export function shouldIgnoreClientError(message: string, sourceUrl?: string | null): boolean {
   if (!message.trim()) return true;

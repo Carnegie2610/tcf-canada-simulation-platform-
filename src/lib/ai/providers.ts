@@ -166,8 +166,37 @@ function openAiErrorReason(body: string): string | null {
   }
 }
 
+const TRANSCRIPTION_MODEL = "gpt-4o-mini-transcribe";
 /**
- * Speech-to-text via OpenAI's gpt-4o-mini-transcribe model. Unlike callAI's text-only
+ * gpt-4o-mini-transcribe rejects some valid browser recordings with a 400 "Audio
+ * file might be corrupted or unsupported" that whisper-1 transcribes.
+ * OpenAI shuts BOTH models down on 2027-02-26 (replacement: gpt-transcribe).
+ */
+const TRANSCRIPTION_FALLBACK_MODEL = "whisper-1";
+
+function requestTranscription(
+  audioBlob: Blob,
+  filename: string,
+  model: string,
+  apiKey: string
+): Promise<Response> {
+  const form = new FormData();
+  // Without the ";codecs=opus" suffix, which the API can misread.
+  form.append("file", new Blob([audioBlob], { type: audioBlob.type.split(";")[0] }), filename);
+  form.append("model", model);
+  form.append("response_format", "json");
+  form.append("language", "fr");
+
+  return fetch("https://api.openai.com/v1/audio/transcriptions", {
+    method: "POST",
+    headers: { authorization: `Bearer ${apiKey}` },
+    body: form,
+  });
+}
+
+/**
+ * Speech-to-text via OpenAI's gpt-4o-mini-transcribe model, retried on whisper-1
+ * when the audio itself is rejected. Unlike callAI's text-only
  * providers above, transcription is OpenAI-only (no multi-provider fallback chain exists
  * for STT in this codebase yet) — callers should treat "openai_key_not_configured" as a
  * hard failure, not something to retry against another provider.
@@ -180,18 +209,13 @@ export async function callTranscription(
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) throw new Error("openai_key_not_configured");
 
-  const model = "gpt-4o-mini-transcribe";
-  const form = new FormData();
-  form.append("file", audioBlob, filename);
-  form.append("model", model);
-  form.append("response_format", "json");
-  form.append("language", "fr");
-
-  const res = await fetch("https://api.openai.com/v1/audio/transcriptions", {
-    method: "POST",
-    headers: { authorization: `Bearer ${apiKey}` },
-    body: form,
-  });
+  let model = TRANSCRIPTION_MODEL;
+  let res = await requestTranscription(audioBlob, filename, model, apiKey);
+  if (res.status === 400) {
+    console.warn(`[callTranscription] ${model} rejected the audio, trying ${TRANSCRIPTION_FALLBACK_MODEL}`);
+    model = TRANSCRIPTION_FALLBACK_MODEL;
+    res = await requestTranscription(audioBlob, filename, model, apiKey);
+  }
 
   if (!res.ok) {
     const errBody = await res.text().catch(() => "");

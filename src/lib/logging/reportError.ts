@@ -34,6 +34,11 @@ export function describeThrown(err: unknown): { message: string; stack: string |
  */
 export async function reportError(input: ReportErrorInput): Promise<void> {
   try {
+    // A developer's own machine must not file tickets on the shared board.
+    if (process.env.NODE_ENV === "development") {
+      console.error(`[reportError] not filed in development (${input.route ?? "-"}):`, input.message);
+      return;
+    }
     if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
       console.error("[reportError] Supabase env missing — error not filed:", input.message);
       return;

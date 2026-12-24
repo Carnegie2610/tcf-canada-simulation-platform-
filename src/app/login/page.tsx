@@ -39,8 +39,10 @@ export default function LoginPage({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: unconfirmedEmail }),
       });
-    } finally {
       setResendState("sent");
+    } catch {
+      setResendState("idle");
+      setError("Connexion interrompue. Vérifiez votre connexion internet, puis réessayez.");
     }
   }
 
@@ -96,6 +98,8 @@ export default function LoginPage({
       } else {
         router.push("/dashboard");
       }
+    } catch {
+      setError("Connexion interrompue. Vérifiez votre connexion internet, puis réessayez.");
     } finally {
       setLoading(false);
     }

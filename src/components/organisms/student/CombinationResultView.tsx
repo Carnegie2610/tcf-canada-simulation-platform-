@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { CombinationTaskEval } from "@/lib/schemas";
 import type { Combination } from "@/lib/admin/types";
 import { APP_TIME_ZONE } from "@/lib/dates";
+import { isChunkLoadError, isConnectionError, reportClientError } from "@/lib/logging/clientReporter";
 
 interface CombinationResultViewProps {
   combinationTitle: string;
@@ -421,6 +422,7 @@ export function CombinationResultView({
   const [activeTab, setActiveTab] = useState<1 | 2 | 3>(1);
   const [showModal, setShowModal] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState(false);
 
   const tasks = [
     { key: 1 as const, label: "Tâche 1 — Message",    task: task1, maxScore: "4 pts", wordCount: wordCount1 },
@@ -438,6 +440,7 @@ export function CombinationResultView({
 
   async function handleDownloadPdf() {
     setIsDownloadingPdf(true);
+    setPdfError(false);
     try {
       const [{ pdf }, { CombinationPdfDocument }] = await Promise.all([
         import("@react-pdf/renderer"),
@@ -468,6 +471,12 @@ export function CombinationResultView({
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
+    } catch (err) {
+      setPdfError(true);
+      // The PDF code is downloaded on click: a dropped connection is not a bug.
+      if (!isChunkLoadError(err) && !isConnectionError(err)) {
+        reportClientError({ error: err, kind: "error" });
+      }
     } finally {
       setIsDownloadingPdf(false);
     }
@@ -505,6 +514,12 @@ export function CombinationResultView({
           {isDownloadingPdf ? "Génération du PDF…" : "📥 Télécharger le PDF complet"}
         </button>
       </div>
+
+      {pdfError && (
+        <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">
+          Le PDF n&apos;a pas pu être généré. Vérifiez votre connexion, rechargez la page, puis réessayez.
+        </p>
+      )}
 
       {/* Score summary card */}
       <div className="rounded-2xl border border-[var(--slate-800)] bg-[var(--slate-900)]/60 p-6">

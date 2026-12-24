@@ -6,6 +6,7 @@ import { useExamTimer } from "@/hooks/useExamTimer";
 import { Button } from "@/components/atoms/Button";
 import { BackButton } from "@/components/atoms/BackButton";
 import type { Exam } from "@/lib/admin/types";
+import { saveDraft, submitAttempt } from "@/lib/student/submitAttempt";
 
 interface SimulationEditorProps {
   exam: Exam;
@@ -42,6 +43,7 @@ export function SimulationEditor({
   const [isLocked, setIsLocked] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"saved" | "saving" | "unsaved">("saved");
   const [showRecoveryBanner, setShowRecoveryBanner] = useState(false);
+  const [submitFailed, setSubmitFailed] = useState(false);
   const autosaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { timeLeft, isExpired } = useExamTimer(exam.max_duration);
 
@@ -61,18 +63,20 @@ export function SimulationEditor({
     async (forceDraft?: string) => {
       if (isLocked || isSubmitting) return;
       setIsSubmitting(true);
+      setSubmitFailed(false);
 
       const textToSave = forceDraft ?? draft;
 
-      await fetch(`/api/student/submissions/${submissionId}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ userDraft: textToSave, wordCount: countWords(textToSave) }),
+      const submitted = await submitAttempt(`/api/student/submissions/${submissionId}`, {
+        userDraft: textToSave,
+        wordCount: countWords(textToSave),
       });
-
-      await fetch(`/api/student/submissions/${submissionId}/submit`, {
-        method: "POST",
-      });
+      if (!submitted) {
+        // handleChange already keeps a copy in sessionStorage; let the student retry.
+        setIsSubmitting(false);
+        setSubmitFailed(true);
+        return;
+      }
 
       // Clear local backup on successful submit
       sessionStorage.removeItem(sessionKey(submissionId));
@@ -83,12 +87,13 @@ export function SimulationEditor({
     [draft, isLocked, isSubmitting, submissionId, router]
   );
 
-  // Auto-submit when timer expires
+  // Auto-submit when timer expires. After a failed send the student retries by
+  // hand, otherwise this would loop while offline.
   useEffect(() => {
-    if (isExpired && !isLocked) {
+    if (isExpired && !isLocked && !submitFailed) {
       submitDraft();
     }
-  }, [isExpired, isLocked, submitDraft]);
+  }, [isExpired, isLocked, submitFailed, submitDraft]);
 
   // Debounced autosave to server + immediate save to sessionStorage
   function handleChange(value: string) {
@@ -102,12 +107,11 @@ export function SimulationEditor({
     if (autosaveRef.current) clearTimeout(autosaveRef.current);
     autosaveRef.current = setTimeout(async () => {
       setSaveStatus("saving");
-      await fetch(`/api/student/submissions/${submissionId}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ userDraft: value, wordCount: countWords(value) }),
+      const saved = await saveDraft(`/api/student/submissions/${submissionId}`, {
+        userDraft: value,
+        wordCount: countWords(value),
       });
-      setSaveStatus("saved");
+      setSaveStatus(saved ? "saved" : "unsaved");
     }, 30000);
   }
 
@@ -130,6 +134,13 @@ export function SimulationEditor({
       {showRecoveryBanner && (
         <div className="shrink-0 bg-green-600/20 border-b border-green-500/30 px-6 py-2 text-center text-xs font-medium text-green-400">
           Session récupérée avec succès (Sauvegardé localement)
+        </div>
+      )}
+
+      {submitFailed && (
+        <div role="alert" className="shrink-0 border-b border-red-500/30 bg-red-500/10 px-6 py-2 text-center text-xs font-medium text-red-400">
+          Votre copie n&apos;a pas pu être envoyée, mais votre texte est conservé sur cet appareil. Vérifiez
+          votre connexion, puis cliquez de nouveau sur « Soumettre mon évaluation ».
         </div>
       )}
 
